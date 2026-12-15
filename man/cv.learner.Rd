@@ -20,153 +20,145 @@ cv.learner(
 )
 }
 \arguments{
-\item{Y_source}{Source population data, as in \code{\link{learner}}.
-Supply a matrix for one source or a list of matrices for multiple sources.}
+\item{Y_source}{Matrix or list of matrices containing the source
+population data, as in \code{\link{learner}}.}
 
-\item{Y_target}{Target population data matrix, as in \code{\link{learner}}.
-Only observed entries are used to evaluate predictions.}
+\item{Y_target}{Matrix containing the target population data, as in
+\code{\link{learner}}.}
 
-\item{r}{Rank used in every fold, as in \code{\link{learner}}. It is not
-selected by cross-validation.}
+\item{r}{Rank of the knowledge graphs, as in \code{\link{learner}}.}
 
-\item{lambda_1_all}{Candidate values for the common source-space penalty
-\eqn{\lambda_1}. All combinations with \code{lambda_2_all} are evaluated.}
+\item{lambda_1_all}{Vector of numerics specifying the candidate values
+of \eqn{\lambda_1}. This argument is not applicable when
+\code{lambda_1_row_all} and \code{lambda_1_col_all} are specified.}
 
-\item{lambda_2_all}{Candidate values for the balance penalty \eqn{\lambda_2}.}
+\item{lambda_2_all}{Vector of numerics specifying the candidate values
+of \eqn{\lambda_2}.}
 
-\item{step_size}{Step size for each fit, as in \code{\link{learner}}.}
+\item{step_size}{Numeric scalar specifying the step size in the
+numerical optimization algorithm, as in \code{\link{learner}}.}
 
-\item{n_folds}{Number of cross-validation folds. Default is \code{4}.}
+\item{n_folds}{Integer specifying the number of cross-validation
+folds. The default is \code{4}.}
 
-\item{n_cores}{Number of CPU cores used to evaluate the candidate penalty
-combinations in parallel. Default is \code{1}, i.e., no parallelization.}
+\item{n_cores}{Integer specifying the number of CPU cores in OpenMP
+parallelization. Parallelization is performed across the different
+candidate combinations of the penalty parameters. The default is
+\code{1}, i.e., no parallelization.}
 
-\item{control}{Optimization settings for each fit; see \code{\link{learner}}.}
+\item{control}{List of parameters for controlling the stopping criteria
+for the numerical optimization algorithm, as in \code{\link{learner}}.}
 
-\item{lambda_1_row_all, lambda_1_col_all}{Candidate values for separate
-penalties on the row and column factors. Supply both instead of
-\code{lambda_1_all}; all combinations with \code{lambda_2_all} are evaluated.}
+\item{lambda_1_row_all, lambda_1_col_all}{Vectors of numerics specifying
+the candidate values of \eqn{\lambda_{1,\mathrm{row}}} and
+\eqn{\lambda_{1,\mathrm{col}}}, respectively (see Details of
+\code{\link{learner}}). If one of these arguments is specified,
+the other must also be specified.}
 
-\item{source_weights}{Optional numeric vector of nonnegative relative weights,
-with one value per source in list order and at least one positive value.
-The default, \code{NULL}, estimates weights from the source and target spaces.
-Numeric weights are normalized to sum to one; use equal values for equal
-weighting. The strings \code{"auto"} and \code{"equal"} remain supported for
-compatibility. See Details for the empirical weighting rule.}
+\item{source_weights}{Vector of numerics specifying the weights for
+the source populations, as in \code{\link{learner}}.}
 }
 \value{
-A list containing:
-\item{lambda_1_min}{Common source-space penalty in the selected combination.
-\code{NA} when separate penalties are used.}
-\item{lambda_2_min}{Balance penalty in the selected combination.}
-\item{lambda_1_row_min, lambda_1_col_min}{Row and column penalties in the
-selected combination. Returned only when separate penalties are used.}
-\item{mse_all}{Sum of held-out squared errors for each candidate combination.
-For common penalties, rows correspond to \code{lambda_1_all} and columns to
-\code{lambda_2_all}. For separate penalties, the three dimensions correspond
-to the row, column, and balance grids, in that order. Divide by the number
-of observed target entries to obtain mean squared errors.}
-\item{r}{Rank used in the fits.}
-\item{lambda_1_all, lambda_2_all, lambda_1_row_all, lambda_1_col_all}{The
-candidate grids in their original order. Only grids used in the search are
-returned. \code{\link{plot_cv}} reads these automatically.}
-\item{cv_diagnostics}{Data frame with one row per candidate and fold, containing
-\code{candidate}, \code{fold}, \code{lambda_1_row}, \code{lambda_1_col},
-\code{lambda_2}, \code{updates}, \code{stop_code}, and \code{selected}.
-Candidate indices follow the order of \code{as.vector(mse_all)}; rows are
-ordered by candidate, then fold. Common penalties appear in both space columns.
-Stopping codes have the same meaning as in \code{\link{learner}}:
-1, the stopping rule was met; 2, the iteration limit was reached;
-3, excessive growth or non-finite values were detected. Updates count recorded
-objective values. If a candidate fails with non-finite values, its remaining
-folds are skipped and have \code{NA} for updates and stopping codes.
-These diagnostics are saved during CV; no additional fits are performed.}
-\item{source_weights}{Normalized weights computed from all observed target
-entries, for use in the final refit.}
-\item{fold_source_weights}{Matrix of weights used during CV; rows are folds
-and columns follow source order.}
-\item{source_weight_method}{Weighting rule: \code{"auto"} for empirical weights,
-\code{"equal"} for the compatibility option, or \code{"manual"} for numeric weights.}
-\item{n_observed}{Number of observed target entries, used to convert the
-summed validation errors to mean squared errors when plotting.}
+A list with the following elements:
+\item{lambda_1_min}{Value of \eqn{\lambda_1} corresponding to the
+smallest held-out error. This is \code{NA} when separate penalty
+parameters are used.}
+\item{lambda_2_min}{Value of \eqn{\lambda_2} corresponding to the
+smallest held-out error.}
+\item{lambda_1_row_min, lambda_1_col_min}{Values of
+\eqn{\lambda_{1,\mathrm{row}}} and \eqn{\lambda_{1,\mathrm{col}}}
+corresponding to the smallest held-out error (only returned when
+separate penalty parameters are used).}
+\item{mse_all}{Matrix containing the sums of squared held-out errors
+for each candidate combination of the penalty parameters.
+The rows correspond to the values of \eqn{\lambda_1} and the
+columns correspond to the values of \eqn{\lambda_2}.
+When separate penalty parameters are used, this is a three-dimensional
+array with dimensions corresponding to \code{lambda_1_row_all},
+\code{lambda_1_col_all}, and \code{lambda_2_all}, respectively.
+The mean squared errors can be obtained by dividing by
+\code{n_observed}.}
+\item{r}{Rank value used.}
+\item{lambda_1_all, lambda_2_all, lambda_1_row_all, lambda_1_col_all}{
+Numeric vectors containing the candidate values of the penalty
+parameters (only the applicable vectors are returned).}
+\item{cv_diagnostics}{Data frame containing information on the
+numerical optimization algorithm for each candidate combination
+of the penalty parameters and each cross-validation fold.
+The columns include the candidate index (\code{candidate}),
+fold index (\code{fold}), penalty parameters
+(\code{lambda_1_row}, \code{lambda_1_col}, and \code{lambda_2}),
+number of iterations (\code{updates}), criterion used to terminate
+the algorithm (\code{stop_code}, as in the
+\code{convergence_criterion} component of the output of
+\code{\link{learner}}), and an indicator of whether the combination
+of penalty parameters was selected (\code{selected}).
+When a common penalty parameter is used for the two latent spaces,
+\code{lambda_1_row} and \code{lambda_1_col} are equal.
+For fits that were not performed due to non-finite values encountered
+in earlier folds, \code{updates} and \code{stop_code} are \code{NA}.}
+\item{source_weights}{Numeric vector containing the source weights.
+When the weights are estimated, these are estimated using all
+observed entries of the target population matrix.}
+\item{fold_source_weights}{Matrix containing the source weights
+used in each cross-validation fold. The rows correspond to the
+folds and the columns correspond to the source populations.}
+\item{source_weight_method}{Character string indicating the method
+used to select the source weights, as in \code{\link{learner}}.}
+\item{n_observed}{Number of observed entries in the target
+population matrix.}
 }
 \description{
-Performs k-fold cross-validation to select the source-space and balance
-penalties for \code{\link{learner}}. Returns prediction errors and the
-penalty combination with the smallest error.
+This function performs k-fold cross-validation to select the penalty
+parameters for \code{\link{learner}}.
 }
 \details{
-Given sets of candidate values of \eqn{\lambda_1} and \eqn{\lambda_2}, this
-function performs k-fold cross-validation to select the pair
-\eqn{(\lambda_1, \lambda_2)} with the smallest held out error. This function
-randomly partitions the entries of \code{Y_target} into \eqn{k}
-(approximately) equally sized subsamples. The training data sets are obtained
-by removing one of the \eqn{k} subsamples and the corresponding test data
-sets are based on the held out subsamples. The \code{\link{learner}} function is
-applied to each training data set. The held out error is computed by comparing
-the entries in the test data sets with those imputed from the LEARNER
-estimates. See McGrath et al. (2024) for further details.
+Given sets of candidate values of the penalty parameters, this function
+performs k-fold cross-validation to select the combination of penalty
+parameters with the smallest held-out error. This function randomly
+partitions the observed entries of \code{Y_target} into \eqn{k}
+(approximately) equally sized subsamples. The training data sets are
+obtained by removing one of the \eqn{k} subsamples and the corresponding
+test data sets are based on the held-out subsamples. For each candidate
+combination of the penalty parameters, the \code{\link{learner}} function
+is applied to each training data set. The held-out error is computed
+as the sum of squared differences between the entries in the test data
+sets and the corresponding entries of the LEARNER estimates.
+See McGrath et al. (2026) for further details.
 
-With empirical weights, each fold estimates weights using only its training
-target entries, then holds them fixed across penalty candidates. The weights
-returned in \code{source_weights} are recomputed using all observed target
-entries for the final refit. Numeric weights remain fixed across folds.
-
-With separate penalties, the procedure selects the row, column, and balance
-penalties together. Both modes can be used with multiple sources. Call
-\code{set.seed()} first to reproduce the random partition.
-
-To obtain the final estimate, apply \code{\link{learner}} with the selected
-penalties to the full data (see Examples). Fits that reach the iteration
-limit still contribute to the held out error. Inspect \code{cv_diagnostics}
-before interpreting the selection; a successful final fit does not imply
-that all CV fits met the stopping rule.
+When the source weights are estimated rather than specified, the
+weights are estimated separately in each training data set.
 }
 \examples{
+## Common penalty parameters
 res <- cv.learner(Y_source = dat_highsim$Y_source,
                   Y_target = dat_highsim$Y_target,
                   lambda_1_all = c(1, 10, 100),
                   lambda_2_all = c(1, 10, 100),
                   step_size = 0.003)
 
-# Refit using the selected penalties and all observed target entries.
-fit <- learner(dat_highsim$Y_source, dat_highsim$Y_target, r = res$r,
-               lambda_1 = res$lambda_1_min, lambda_2 = res$lambda_2_min,
-               step_size = 0.003)
-fit$convergence_criterion
+# Selected penalties
+res$lambda_1_min
+res$lambda_2_min
 
-# Multiple sources with fixed demonstration weights.
-sources <- dat_multisource$Y_source
-target <- dat_multisource$Y_target
-weights <- c(0.7, 0.3)
+## Separate penalty parameters
+res <- cv.learner(Y_source = dat_highsim$Y_source,
+                  Y_target = dat_highsim$Y_target,
+                  r = 3, lambda_1_row_all = c(1, 10),
+                  lambda_1_col_all = c(1, 3),
+                  lambda_2_all = c(0.1, 1), step_size = 0.003,
+                  n_folds = 2)
 
-set.seed(815)
-res_separate <- cv.learner(
-  Y_source = sources, Y_target = target, r = 3,
-  source_weights = weights,
-  lambda_1_row_all = c(1, 10), lambda_1_col_all = c(1, 3),
-  lambda_2_all = c(0.1, 1), step_size = 0.0003,
-  n_folds = 2, control = list(max_iter = 100))
-dim(res_separate$mse_all) # row grid x column grid x balance grid
-
-fit <- learner(
-  Y_source = sources, Y_target = target, r = res_separate$r,
-  source_weights = weights,
-  lambda_1_row = res_separate$lambda_1_row_min,
-  lambda_1_col = res_separate$lambda_1_col_min,
-  lambda_2 = res_separate$lambda_2_min, step_size = 0.0003,
-  control = list(max_iter = 100))
-fit$convergence_criterion
-# This short example demonstrates the workflow; check convergence before
-# interpreting results or comparing statistical performance.
+# Selected penalties
+res$lambda_1_row_min
+res$lambda_1_col_min
+res$lambda_2_min
 
 }
 \references{
 McGrath, S., Zhu, C., O'Dea, R., Guo, M. and Duan, R. (2026).
 LEARNER: A transfer learning method for low-rank matrix estimation.
 Statistics in Medicine, 45, e70669. doi:10.1002/sim.70669.
-
-McGrath, S., Zhu, C,. Guo, M. and Duan, R. (2024). \emph{LEARNER: A transfer learning method for low-rank matrix estimation}. arXiv preprint	arXiv:2412.20605.
 }
 \seealso{
 \code{\link{learner}} for fitting with the selected penalties.

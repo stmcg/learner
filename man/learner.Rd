@@ -18,187 +18,224 @@ learner(
 )
 }
 \arguments{
-\item{Y_source}{Matrix containing the source population data, with the same rows
-and columns as \code{Y_target}. For multiple sources, supply a list of
-matrices.}
+\item{Y_source}{Matrix containing the source population data (or a list of
+such matrices for multiple source populations). The matrices must have
+the same dimensions and ordering of rows and columns as \code{Y_target}.
+Missing entries are not allowed.}
 
 \item{Y_target}{Matrix containing the target population data. Missing entries
 are allowed.}
 
 \item{r}{Rank of the knowledge graphs. If omitted, ScreeNOT (Donoho et al. 2023)
-is applied to the source population data to select the rank.}
+is applied to the source population data to select the rank. When there are
+multiple source populations, the rank is selected from the first source population.}
 
-\item{lambda_1}{Common source-space penalty. Larger values borrow more
-information from the source population; zero does not use the source spaces.
-Use \code{\link{cv.learner}} to select penalty values.}
+\item{lambda_1}{Numeric scalar specifying the value of \eqn{\lambda_1}
+(see Details). This argument is not applicable when \code{lambda_1_row}
+and \code{lambda_1_col} are specified.}
 
-\item{lambda_2}{Balance penalty. Larger values more strongly encourage
-\eqn{U} and \eqn{V} to have comparable scale.}
+\item{lambda_2}{Numeric scalar specifying the value of \eqn{\lambda_2}
+(see Details).}
 
-\item{step_size}{Step size in the optimization algorithm. Smaller values may
-reduce oscillation but require more iterations.}
+\item{step_size}{Numeric scalar specifying the step size in the
+numerical optimization algorithm.}
 
-\item{control}{List of settings that decide when the fit stops. All are optional.
+\item{control}{List of parameters for controlling the stopping criteria
+for the numerical optimization algorithm. The list may include the
+following components:
 \describe{
-\item{\code{max_iter}}{Maximum number of updates. Default \code{100}. This is
-small: on the example data, a stopping rule was met only after several hundred
-updates or more, so a larger value such as \code{1e4} is often needed. The fit
-still stops early once the rule is met.}
-\item{\code{stopping_rule}}{How a change in the objective is measured.
-\code{"absolute"} (the default) uses \code{abs(L_t - L_{t-1})}.
-\code{"relative"} uses \code{abs(L_t - L_{t-1}) / abs(L_{t-1})}, where
-\code{L_t} is the objective after update \code{t}.}
-\item{\code{window}}{Number of changes in a row that must be small before the
-fit stops. Default \code{1} for \code{"absolute"} and \code{5} for \code{"relative"}.
-Can also be written \code{k}. Giving both \code{window} and \code{k} is an error.}
-\item{\code{threshold}}{A change is small if it is strictly less than this value.
-Default \code{0.001} for \code{"absolute"} and \code{1e-6} for \code{"relative"}.
-With \code{0}, no change is ever small, so the fit runs until \code{max_iter}
-unless it stops with code 3. Can also be written \code{epsilon}. Giving both
-\code{threshold} and \code{epsilon} is an error.}
-\item{\code{max_value}}{Stop with code 3 if the objective becomes more than this
-many times its previous value. Default \code{10}.}}}
+  \item{\code{max_iter}}{Integer specifying the maximum number of
+  iterations. The default is \code{100}.}
+  \item{\code{stopping_rule}}{Character string specifying whether the
+  convergence threshold is based on the absolute (\code{"absolute"})
+  or relative (\code{"relative"}) change in the objective function.
+  The default is \code{"absolute"}.}
+  \item{\code{window}}{Integer specifying the number of consecutive
+  iterations for which the change in the objective function must be
+  less than the convergence threshold. The defaults are \code{1}
+  and \code{5} for the absolute and relative stopping rules,
+  respectively. Can also be specified as \code{k}.}
+  \item{\code{threshold}}{Numeric scalar specifying the convergence
+  threshold. The defaults are \code{0.001} and \code{1e-6} for the
+  absolute and relative stopping rules, respectively. Can also be
+  specified as \code{epsilon}.}
+  \item{\code{max_value}}{Numeric scalar specifying the maximum
+  multiplicative increase in the objective function between successive
+  iterations before terminating the algorithm. The default is \code{10}.}
+}}
 
-\item{lambda_1_row, lambda_1_col}{Separate source-space penalties for the row
-factor \eqn{U} and column factor \eqn{V}, respectively. Use these when the two
-sides should borrow different amounts of source information. Supply both
-instead of \code{lambda_1}; equal values reproduce the common penalty.}
+\item{lambda_1_row, lambda_1_col}{Numeric scalars specifying the penalty
+parameters for \eqn{U} and \eqn{V}, respectively (see Details). If one
+of these arguments is specified, the other must also be specified.}
 
-\item{source_weights}{Optional numeric vector of nonnegative relative weights,
-with one value per source in list order and at least one positive value.
-The default, \code{NULL}, estimates weights from the source and target spaces.
-Numeric weights are normalized to sum to one; use equal values for equal
-weighting. The strings \code{"auto"} and \code{"equal"} remain supported for
-compatibility. See Details for the empirical weighting rule.}
+\item{source_weights}{Vector of numerics specifying
+the weights for the source populations, in the order of \code{Y_source}.
+By default (\code{NULL}), the
+weights are estimated based on the approach in McGrath et al. (2026)
+(see Details). The weights are normalized to sum to 1.}
 }
 \value{
 A list with the following elements:
-\item{learner_estimate}{matrix containing the LEARNER estimate of the target population knowledge graph.}
-\item{objective_values}{numeric vector containing the values of the objective function at each iteration.}
-\item{convergence_criterion}{stopping code: \code{1}, the stopping rule in \code{control} was met; \code{2}, the iteration limit was reached; \code{3}, excessive objective growth or non-finite objective/factors were detected.}
-\item{r}{rank value used.}
-\item{source_weights}{Normalized source weights used for this fit.}
-\item{source_weight_method}{Weighting rule: \code{"auto"} for empirical weights,
-\code{"equal"} for the compatibility option, or \code{"manual"} for numeric weights.}
+\item{learner_estimate}{Matrix containing the LEARNER estimate of the
+target population knowledge graph.}
+\item{objective_values}{Numeric vector containing the values of the
+objective function at each iteration (excluding the initial point).}
+\item{convergence_criterion}{Integer specifying the criterion for
+terminating the numerical optimization algorithm. A value of 1 indicates
+that the convergence threshold was satisfied; a value of 2 indicates that
+the maximum number of iterations was reached; a value of 3 indicates
+that the objective function exceeded the specified limit or non-finite
+values were encountered.}
+\item{r}{Rank value used.}
+\item{source_weights}{Numeric vector containing the weights used for
+the source populations.}
+\item{source_weight_method}{Character string indicating the method used
+to select the source weights: \code{"auto"} (estimated weights),
+\code{"equal"} (equal weights), or \code{"manual"} (user-specified numeric
+weights).}
 }
 \description{
 This function applies the LatEnt spAce-based tRaNsfer lEaRning (LEARNER)
-method (McGrath et al. 2024) to leverage data from a source population to improve
-estimation of a low-rank matrix in an underrepresented target population.
+method (McGrath et al. 2026) to leverage data from one or more source
+populations to improve estimation of a low-rank matrix in an
+underrepresented target population.
 }
 \details{
 \strong{Data and notation:}
 
-The data consists of a matrix in the target population
-\eqn{Y_0\in\mathbb{R}^{p\times q}} and the source population
-\eqn{Y_1\in\mathbb{R}^{p\times q}}. Let
-\eqn{\hat U_k\hat\Lambda_k\hat V_k^\top} denote the rank-\eqn{r} truncated
-singular value decomposition (SVD) of \eqn{Y_k}, \eqn{k = 0, 1}.
-
-For \eqn{k = 0, 1}, one can view \eqn{Y_k} as a noisy version of
-\eqn{\Theta_k}, referred to as the knowledge graph. The target of inference
-is the target population knowledge graph, \eqn{\Theta_0}.
+Let \eqn{Y_0 \in \mathbb{R}^{p \times q}} and
+\eqn{Y_k \in \mathbb{R}^{p \times q}}, \eqn{k=1,\ldots,K}, denote the
+observed matrices in the target population and the \eqn{K} source
+populations, respectively. Let
+\eqn{\hat{U}_k\hat{Lambda}_k\hat{V}_k^\top} denote the rank-\eqn{r}
+truncated singular value decomposition (SVD) of \eqn{Y_k}, for
+\eqn{k=0,\ldots,K}.
+One can view \eqn{Y_k} as a noisy version of \eqn{\Theta_k}, referred
+to as the knowledge graph. The target of inference is the target
+population knowledge graph, \eqn{\Theta_0}.
 
 \strong{Estimation:}
 
-This method estimates \eqn{\Theta_0} by \eqn{\tilde U\tilde V^\top}, where
-\eqn{(\tilde U, \tilde V)} is the solution to the following optimization problem
+For a single source population, this method estimates \eqn{\Theta_0}
+by \eqn{\tilde{U}\tilde{V}^\top}, where
+\eqn{(\tilde{U},\tilde{V})} is obtained by numerically minimizing
+the following objective function:
+\deqn{
+\|UV^\top-Y_0\|_F^2+
+\lambda_1\|(I_p-\hat{U}_1\hat{U}_1^\top)U\|_F^2+
+\lambda_1\|(I_q-\hat{V}_1\hat{V}_1^\top)V\|_F^2+
+\lambda_2\|U^\top U-V^\top V\|_F^2,
+}
+where \eqn{U\in\mathbb{R}^{p\times r}} and
+\eqn{V\in\mathbb{R}^{q\times r}}, and \eqn{I_p} and \eqn{I_q} are
+identity matrices.
+The second and third terms penalize differences in the latent spaces
+between populations, and the last term penalizes differences between
+\eqn{U^\top U} and \eqn{V^\top V}.
+The penalty parameters must be nonnegative and can be selected via
+\code{\link{cv.learner}}.
 
-\deqn{\mathrm{arg\,min}_{U\in\mathbb{R}^{p\times r},\,V\in\mathbb{R}^{q\times r}}
-  \big\{\|UV^\top-Y_0\|_F^2
-  +\lambda_1\|\mathcal{P}_\perp(\hat U_1)U\|_F^2
-  +\lambda_1\|\mathcal{P}_\perp(\hat V_1)V\|_F^2
-  +\lambda_2\|U^\top U-V^\top V\|_F^2\big\}}
+If there are missing entries in \eqn{Y_0}, the first term in the
+objective function is evaluated over the observed entries and divided
+by the proportion of entries that are observed.
 
-where \eqn{\mathcal{P}_\perp(\hat U_1) = I - \hat U_1\hat U_1^\top} and
-\eqn{\mathcal{P}_\perp(\hat V_1) = I - \hat V_1\hat V_1^\top}. The four terms measure
-target fit, departures from the two source spaces, and imbalance between the
-target factors, respectively. If \code{Y_target} has missing entries, the
-first term is computed over the observed entries and divided by the observed
-fraction (the number of observed entries divided by \eqn{pq}). The penalty
-terms are unchanged. The same adjustment applies to the extensions below.
+\strong{Separate penalty parameters:}
 
-At each iteration, \eqn{U} and \eqn{V} are updated by a gradient
-descent step, starting from the truncated SVD of the source population data.
-These updates are repeated until the stopping rule in \code{control} is met or
-\code{max_iter} updates have been made.
+To allow for different degrees of information borrowing for the two
+latent spaces, one can consider the following more general objective
+function:
+\deqn{
+\|UV^\top-Y_0\|_F^2+
+\lambda_{1,\mathrm{row}}\|(I_p-\hat{U}_1\hat{U}_1^\top)U\|_F^2+
+\lambda_{1,\mathrm{col}}\|(I_q-\hat{V}_1\hat{V}_1^\top)V\|_F^2+
+\lambda_2\|U^\top U-V^\top V\|_F^2.
+}
+The values of \eqn{\lambda_{1,\mathrm{row}}} and
+\eqn{\lambda_{1,\mathrm{col}}} are specified via the arguments
+\code{lambda_1_row} and \code{lambda_1_col}, respectively.
+See Remark 1 of McGrath et al. (2026) for further details.
 
-The starting values are not recorded in \code{objective_values}, so the first
-change is between the first and second recorded updates. A window of 5 therefore
-needs at least 6 recorded updates, and if \code{max_iter} is less than
-\code{window + 1} the stopping rule can never be met. With the relative rule, a
-change from 0 to 0 counts as 0, and a change from 0 to anything else is never
-small.
+\strong{Multiple source populations:}
 
-\strong{Empirical source weights:}
+When there are \eqn{K>1} source populations, the projection matrices
+\eqn{\hat{U}_1\hat{U}_1^\top} and
+\eqn{\hat{V}_1\hat{V}_1^\top} in the objective function are replaced
+by weighted averages of the corresponding projection matrices
+in the source populations:
+\deqn{
+\bar{P}_U = \sum_{k=1}^K w_k\hat{U}_k\hat{U}_k^\top,
+\qquad
+\bar{P}_V = \sum_{k=1}^K w_k\hat{V}_k\hat{V}_k^\top,
+}
+respectively, where \eqn{w_k \geq 0} and
+\eqn{\sum_{k=1}^K w_k = 1}.
 
-With \code{source_weights = NULL}, weights follow Equation (3) of McGrath
-et al. (2026): \eqn{w_k \propto 1/(d_k+10^{-12})}, where
-\deqn{d_k=\|\hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\|_F^2+
-\|\hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\|_F^2.}
-All bases use rank \code{r}. The small constant stabilizes coincident spaces.
-A single source receives weight one. The same weights apply to both spaces.
-For an incomplete target, the spectral pilot replaces missing entries by zero
-solely for this SVD; the fitting loss still uses only observed entries.
-This pilot extends the complete-data rule and can be sensitive to structured
-missingness. Supply numeric weights to choose a fixed combination.
+By default, the weights are estimated based on Equation (3) of
+McGrath et al. (2026), with a small constant added to the
+denominator to avoid division by zero:
+\deqn{
+w_k \propto
+\left(
+\|\hat{U}_k\hat{U}_k^\top-\hat{U}_0\hat{U}_0^\top\|_F^2+
+\|\hat{V}_k\hat{V}_k^\top-\hat{V}_0\hat{V}_0^\top\|_F^2+
+10^{-12}
+\right)^{-1}.
+}
+If there are missing entries in \eqn{Y_0}, they are imputed by 0
+prior to computing the SVD used to estimate the weights.
+Alternatively, one can specify the weights via the
+\code{source_weights} argument.
 
-\strong{Extensions:}
+\strong{Numerical optimization:}
 
-Separate penalties \code{lambda_1_row} and \code{lambda_1_col} replace
-\eqn{\lambda_1} in the second and third terms. For multiple sources, the
-source projectors are replaced by weighted combinations:
+The function initializes \eqn{U} and \eqn{V} using the truncated SVD
+of the observed matrix in the first source population and updates
+them via gradient descent. At each iteration, the gradients with
+respect to \eqn{U} and \eqn{V} are evaluated at the current pair.
+The algorithm terminates if a stopping criterion specified via
+\code{control} is satisfied.
+Let \eqn{L_t} denote the value of the objective function after
+iteration \eqn{t}. The absolute and relative convergence criteria
+are based on \eqn{|L_t-L_{t-1}|} and
+\eqn{|L_t-L_{t-1}|/|L_{t-1}|}, respectively. The convergence
+threshold must be satisfied for \code{window} consecutive changes
+after initialization (at least \code{window + 1} iterations).
+For the relative criterion, a change from 0 to 0 is treated as zero
+and a change from 0 to a nonzero value as infinite.
+A threshold of 0 disables termination based on convergence.
+Specify at most one of \code{window} and \code{k}, and at most one
+of \code{threshold} and \code{epsilon}.
 
-\deqn{\bar P_U=\sum_{k=1}^K w_k\hat U_k\hat U_k^\top,\qquad
-      \bar P_V=\sum_{k=1}^K w_k\hat V_k\hat V_k^\top.}
-
-where \eqn{\hat U_k} and \eqn{\hat V_k} come from the truncated SVD of
-the \eqn{k}th source and the weights \eqn{w_k} are given by
-\code{source_weights}. The full objective is
-
-\deqn{\begin{aligned}
-L(U,V) ={}& \|UV^\top-Y_0\|_F^2 \\
-&+\lambda_{1,\mathrm{row}}\|(I_p-\bar P_U)U\|_F^2 \\
-&+\lambda_{1,\mathrm{col}}\|(I_q-\bar P_V)V\|_F^2 \\
-&+\lambda_2\|U^\top U-V^\top V\|_F^2.
-\end{aligned}}
-
-where \eqn{I_p} and \eqn{I_q} are identity matrices. Equal space penalties
-give the common-penalty version. With multiple sources, the first source is
-used to initialize the algorithm and, if \code{r} is not specified, to
-select the rank.
+The estimate is based on the smallest value of the objective function
+attained by the algorithm, including the initial point.
+One can use \code{\link{plot_objective}} to assess the convergence
+of the algorithm. If necessary, one can increase the maximum number
+of iterations or decrease the step size.
 }
 \examples{
-# Single source with a common source-space penalty.
+## Single source population
 res <- learner(Y_source = dat_highsim$Y_source,
                Y_target = dat_highsim$Y_target,
                lambda_1 = 1, lambda_2 = 1,
                step_size = 0.003)
 
-# Same source, with separate penalties for the two factors.
-res_separate <- learner(Y_source = dat_highsim$Y_source,
-                        Y_target = dat_highsim$Y_target,
-                        lambda_1_row = 10, lambda_1_col = 1,
-                        lambda_2 = 1, step_size = 0.003)
+## Separate penalty parameters
+res <- learner(Y_source = dat_highsim$Y_source,
+               Y_target = dat_highsim$Y_target,
+               lambda_1_row = 10, lambda_1_col = 1,
+               lambda_2 = 1, step_size = 0.003)
 
-# Multiple sources with fixed demonstration weights.
-res_multi <- learner(
-  Y_source = dat_multisource$Y_source,
-  Y_target = dat_multisource$Y_target, r = 3,
-  source_weights = c(0.7, 0.3),
-  lambda_1_row = 10, lambda_1_col = 1, lambda_2 = 1,
-  step_size = 0.0003, control = list(max_iter = 100))
-dim(res_multi$learner_estimate)
-res_multi$convergence_criterion
-# Short runs demonstrate usage; they need not meet the stopping threshold.
+## Multiple source populations
+res <- learner(Y_source = dat_multisource$Y_source,
+               Y_target = dat_multisource$Y_target, r = 3,
+               lambda_1 = 1, lambda_2 = 1,
+               step_size = 0.0003)
 
 }
 \references{
 McGrath, S., Zhu, C., O'Dea, R., Guo, M. and Duan, R. (2026).
 LEARNER: A transfer learning method for low-rank matrix estimation.
 Statistics in Medicine, 45, e70669. doi:10.1002/sim.70669.
-
-McGrath, S., Zhu, C,. Guo, M. and Duan, R. (2024). \emph{LEARNER: A transfer learning method for low-rank matrix estimation}. arXiv preprint	arXiv:2412.20605.
 
 Donoho, D., Gavish, M. and Romanov, E. (2023). \emph{ScreeNOT: Exact MSE-optimal singular value thresholding in correlated noise}. The Annals of Statistics, 51(1), pp.122-148.
 }

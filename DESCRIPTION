@@ -20,9 +20,7 @@ Description: Implements transfer learning methods for low-rank matrix
     improve estimation in the target population. The methods include the
     LatEnt spAce-based tRaNsfer
     lEaRning (LEARNER) method and the direct projection LEARNER (D-LEARNER) 
-    method described by McGrath et al. (2024) <doi:10.48550/arXiv.2412.20605>.
-    Supports weighted combinations of source spaces, separate row- and
-    column-space penalties, and cross-validation for penalty selection.
+    method described by McGrath et al. (2026) <doi:10.1002/sim.70669>.
 License: GPL (>=3)
 Encoding: UTF-8
 LazyData: true
@@ -44,4 +42,4 @@ Config/testthat/edition: 3
 Depends: 
     R (>= 2.10)
 VignetteBuilder: knitr
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3
