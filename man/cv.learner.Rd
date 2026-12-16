@@ -97,12 +97,8 @@ When a common penalty parameter is used for the two latent spaces,
 \code{lambda_1_row} and \code{lambda_1_col} are equal.
 For fits that were not performed due to non-finite values encountered
 in earlier folds, \code{updates} and \code{stop_code} are \code{NA}.}
-\item{source_weights}{Numeric vector containing the source weights.
-When the weights are estimated, these are estimated using all
-observed entries of the target population matrix.}
-\item{fold_source_weights}{Matrix containing the source weights
-used in each cross-validation fold. The rows correspond to the
-folds and the columns correspond to the source populations.}
+\item{source_weights}{Numeric vector containing the source weights
+used in the cross-validation procedure.}
 \item{source_weight_method}{Character string indicating the method
 used to select the source weights, as in \code{\link{learner}}.}
 \item{n_observed}{Number of observed entries in the target
@@ -127,7 +123,9 @@ sets and the corresponding entries of the LEARNER estimates.
 See McGrath et al. (2026) for further details.
 
 When the source weights are estimated rather than specified, the
-weights are estimated separately in each training data set.
+weights are estimated using all observed entries of the target
+population matrix prior to performing cross-validation. The weights
+are held fixed throughout the cross-validation procedure.
 }
 \examples{
 ## Common penalty parameters
