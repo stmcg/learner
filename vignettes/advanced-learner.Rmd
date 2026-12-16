@@ -4,8 +4,6 @@ output:
   rmarkdown::html_vignette:
     toc: true
     toc_depth: 2
-    includes:
-      after_body: copy-code.html
 vignette: >
   %\VignetteIndexEntry{Overview and extensions of the LEARNER and D-LEARNER methods}
   %\VignetteEngine{knitr::rmarkdown}
