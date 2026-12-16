@@ -16,11 +16,11 @@ illustrated in the README file.
 
 Let $Y_0$ and $Y_1$ denote the observed matrices of size $p\times q$ in
 the target and source populations, respectively. For $k=0,1$, we view
-$Y_k$ as a noisy version of a rank-$r$ matrix $\Theta_k$, which we refer
-to as the knowledge graph. The target of inference is the target
+$Y_k$ as a noisy version of a matrix $\Theta_k$ of rank $r$, which we
+refer to as the knowledge graph. The target of inference is the target
 population knowledge graph, $\Theta_0$.
 
-Let $\hat U_1\hat\Lambda_1\hat V_1^\top$ denote the rank-$r$ truncated
+Let $\hat U_1\hat\Lambda_1\hat V_1^\top$ denote the rank $r$ truncated
 singular value decomposition (SVD) of $Y_1$. We denote the projection
 matrices for the estimated column and row spaces of the source
 population knowledge graph by
@@ -35,24 +35,24 @@ where $(\tilde U,\tilde V)$ are obtained by numerically solving the
 following optimization problem:
 
 $$\begin{aligned}
-\underset{U\in\mathbb{R}^{p\times r},\,V\in\mathbb{R}^{q\times r}}{\operatorname{arg\,min}}
-\big\{&\|UV^\top-Y_0\|_F^2 \\
-&+\lambda_1\|(I_p-P_U)U\|_F^2 \\
-&+\lambda_1\|(I_q-P_V)V\|_F^2 \\
-&+\lambda_2\|U^\top U-V^\top V\|_F^2\big\},
+\underset{U\in\mathbb{R}^{p\times r},\quad V\in\mathbb{R}^{q\times r}}{\mathrm{argmin}}
+\bigl(&\lVert UV^\top-Y_0\rVert_F^2 \\
+&+\lambda_1\lVert (I_p-P_U)U\rVert_F^2 \\
+&+\lambda_1\lVert (I_q-P_V)V\rVert_F^2 \\
+&+\lambda_2\lVert U^\top U-V^\top V\rVert_F^2\bigr),
 \end{aligned}$$
 
 where $\lambda_1$ and $\lambda_2$ are nonnegative penalty parameters,
 $I_p$ and $I_q$ denote the identity matrices of size $p\times p$ and
-$q\times q$, respectively, and $\|\cdot\|_F$ denotes the Frobenius norm.
-The first term is the sum of squared differences between the entries of
-$UV^\top$ and $Y_0$. The second and third terms penalize differences
-between the estimated column and row spaces, respectively, in the source
-and target populations. Hence, $\lambda_1$ controls the degree of
-transfer learning between the populations. The fourth term serves to
-balance the scales of $U$ and $V$. The penalty parameters $\lambda_1$
-and $\lambda_2$ can be selected via cross-validation, as illustrated in
-the README file.
+$q\times q$, respectively, and $\lVert \cdot\rVert_F$ denotes the
+Frobenius norm. The first term is the sum of squared differences between
+the entries of $UV^\top$ and $Y_0$. The second and third terms penalize
+differences between the estimated column and row spaces, respectively,
+in the source and target populations. Hence, $\lambda_1$ controls the
+degree of transfer learning between the populations. The fourth term
+serves to balance the scales of $U$ and $V$. The penalty parameters
+$\lambda_1$ and $\lambda_2$ can be selected via cross-validation, as
+illustrated in the README file.
 
 When there are missing entries in $Y_0$, the first term in the objective
 function is computed over the observed entries of $Y_0$ and divided by
@@ -83,10 +83,10 @@ In this case, the objective function in the LEARNER method takes the
 form
 
 $$\begin{aligned}
-&\|UV^\top-Y_0\|_F^2 \\
-&\quad+\lambda_{1,\mathrm{row}}\|(I_p-P_U)U\|_F^2 \\
-&\quad+\lambda_{1,\mathrm{col}}\|(I_q-P_V)V\|_F^2 \\
-&\quad+\lambda_2\|U^\top U-V^\top V\|_F^2.
+&\lVert UV^\top-Y_0\rVert_F^2 \\
+&\quad+\lambda_{1,\mathrm{row}}\lVert (I_p-P_U)U\rVert_F^2 \\
+&\quad+\lambda_{1,\mathrm{col}}\lVert (I_q-P_V)V\rVert_F^2 \\
+&\quad+\lambda_2\lVert U^\top U-V^\top V\rVert_F^2.
 \end{aligned}$$
 
 The penalty parameters $\lambda_{1,\mathrm{row}}$ and
@@ -114,7 +114,7 @@ plot_source_spaces(Y_target = dat_asymmetric$Y_target,
                    r = 3, max_display = 20)
 ```
 
-![](/Users/Sean/Documents/R%20Packages/learner/docs/advanced-learner_files/figure-gfm/asymmetric-spaces-1.png)<!-- -->
+![](advanced-learner_files/figure-gfm/asymmetric-spaces-1.png)<!-- -->
 
 As in the README file, we can select the penalty parameters via the
 `cv.learner` function. In this example, we consider three candidate
@@ -154,7 +154,7 @@ parameters is outlined in black. Note that this function requires the
 plot_cv(res_cv.learner)
 ```
 
-![](/Users/Sean/Documents/R%20Packages/learner/docs/advanced-learner_files/figure-gfm/asymmetric-cv-plot-1.png)<!-- -->
+![](advanced-learner_files/figure-gfm/asymmetric-cv-plot-1.png)<!-- -->
 
 If a selected penalty parameter is at the boundary of the set of
 candidate values, one can consider a wider set of candidate values.
@@ -185,7 +185,7 @@ When applying the LEARNER or D-LEARNER method with multiple source
 populations, we replace the projection matrices $P_U$ and $P_V$ with
 weighted averages of the corresponding projection matrices in the source
 populations. Specifically, let $\hat U_k\hat\Lambda_k\hat V_k^\top$
-denote the rank-$r$ truncated singular value decomposition of the
+denote the rank $r$ truncated singular value decomposition of the
 observed matrix in source population $k$, for $k=1,\ldots,K$. Then, the
 weighted averages are given by
 
@@ -198,7 +198,7 @@ $w_k\geq 0$ and $\sum_{k=1}^K w_k=1$.
 By default, the weights are estimated based on the degree of similarity
 in the estimated latent spaces between each source population and the
 target population (see Equation (3) of McGrath et al. 2026). Let
-$\hat U_0\hat\Lambda_0\hat V_0^\top$ denote the rank-$r$ truncated SVD
+$\hat U_0\hat\Lambda_0\hat V_0^\top$ denote the rank $r$ truncated SVD
 of $Y_0$. The weights are given by
 
 $$w_k=\frac{(d_k+\epsilon)^{-1}}
@@ -206,8 +206,8 @@ $$w_k=\frac{(d_k+\epsilon)^{-1}}
 
 where
 
-$$d_k=\|\hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\|_F^2
-+\|\hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\|_F^2$$
+$$d_k=\lVert \hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\rVert_F^2
++\lVert \hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\rVert_F^2$$
 
 and $\epsilon=10^{-12}$ is a small constant used to avoid division by
 zero. If there are missing entries in $Y_0$, they are set to 0 when
@@ -348,7 +348,7 @@ output.
 plot_objective(res_learner_relative)
 ```
 
-![](/Users/Sean/Documents/R%20Packages/learner/docs/advanced-learner_files/figure-gfm/relative-objective-1.png)<!-- -->
+![](advanced-learner_files/figure-gfm/relative-objective-1.png)<!-- -->
 
 ``` r
 res_learner_relative$convergence_criterion

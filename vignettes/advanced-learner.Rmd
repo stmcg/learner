@@ -26,9 +26,9 @@ library(learner)
 
 ## LEARNER and D-LEARNER methods with a single source population
 
-Let $Y_0$ and $Y_1$ denote the observed matrices of size $p\times q$ in the target and source populations, respectively. For $k=0,1$, we view $Y_k$ as a noisy version of a rank-$r$ matrix $\Theta_k$, which we refer to as the knowledge graph. The target of inference is the target population knowledge graph, $\Theta_0$.
+Let $Y_0$ and $Y_1$ denote the observed matrices of size $p\times q$ in the target and source populations, respectively. For $k=0,1$, we view $Y_k$ as a noisy version of a matrix $\Theta_k$ of rank $r$, which we refer to as the knowledge graph. The target of inference is the target population knowledge graph, $\Theta_0$.
 
-Let $\hat U_1\hat\Lambda_1\hat V_1^\top$ denote the rank-$r$ truncated singular value decomposition (SVD) of $Y_1$. We denote the projection matrices for the estimated column and row spaces of the source population knowledge graph by
+Let $\hat U_1\hat\Lambda_1\hat V_1^\top$ denote the rank $r$ truncated singular value decomposition (SVD) of $Y_1$. We denote the projection matrices for the estimated column and row spaces of the source population knowledge graph by
 
 $$
 P_U = \hat U_1\hat U_1^\top,\qquad
@@ -41,15 +41,15 @@ The LEARNER method estimates $\Theta_0$ by $\tilde U\tilde V^\top$, where $(\til
 
 $$
 \begin{aligned}
-\underset{U\in\mathbb{R}^{p\times r},\,V\in\mathbb{R}^{q\times r}}{\operatorname{arg\,min}}
-\big\{&\|UV^\top-Y_0\|_F^2 \\
-&+\lambda_1\|(I_p-P_U)U\|_F^2 \\
-&+\lambda_1\|(I_q-P_V)V\|_F^2 \\
-&+\lambda_2\|U^\top U-V^\top V\|_F^2\big\},
+\underset{U\in\mathbb{R}^{p\times r},\quad V\in\mathbb{R}^{q\times r}}{\mathrm{argmin}}
+\bigl(&\lVert UV^\top-Y_0\rVert_F^2 \\
+&+\lambda_1\lVert (I_p-P_U)U\rVert_F^2 \\
+&+\lambda_1\lVert (I_q-P_V)V\rVert_F^2 \\
+&+\lambda_2\lVert U^\top U-V^\top V\rVert_F^2\bigr),
 \end{aligned}
 $$
 
-where $\lambda_1$ and $\lambda_2$ are nonnegative penalty parameters, $I_p$ and $I_q$ denote the identity matrices of size $p\times p$ and $q\times q$, respectively, and $\|\cdot\|_F$ denotes the Frobenius norm. The first term is the sum of squared differences between the entries of $UV^\top$ and $Y_0$. The second and third terms penalize differences between the estimated column and row spaces, respectively, in the source and target populations. Hence, $\lambda_1$ controls the degree of transfer learning between the populations. The fourth term serves to balance the scales of $U$ and $V$. The penalty parameters $\lambda_1$ and $\lambda_2$ can be selected via cross-validation, as illustrated in the README file.
+where $\lambda_1$ and $\lambda_2$ are nonnegative penalty parameters, $I_p$ and $I_q$ denote the identity matrices of size $p\times p$ and $q\times q$, respectively, and $\lVert \cdot\rVert_F$ denotes the Frobenius norm. The first term is the sum of squared differences between the entries of $UV^\top$ and $Y_0$. The second and third terms penalize differences between the estimated column and row spaces, respectively, in the source and target populations. Hence, $\lambda_1$ controls the degree of transfer learning between the populations. The fourth term serves to balance the scales of $U$ and $V$. The penalty parameters $\lambda_1$ and $\lambda_2$ can be selected via cross-validation, as illustrated in the README file.
 
 When there are missing entries in $Y_0$, the first term in the objective function is computed over the observed entries of $Y_0$ and divided by the proportion of entries that are observed. The same adjustment is made in the extensions of LEARNER described below.
 
@@ -71,10 +71,10 @@ In this case, the objective function in the LEARNER method takes the form
 
 $$
 \begin{aligned}
-&\|UV^\top-Y_0\|_F^2 \\
-&\quad+\lambda_{1,\mathrm{row}}\|(I_p-P_U)U\|_F^2 \\
-&\quad+\lambda_{1,\mathrm{col}}\|(I_q-P_V)V\|_F^2 \\
-&\quad+\lambda_2\|U^\top U-V^\top V\|_F^2.
+&\lVert UV^\top-Y_0\rVert_F^2 \\
+&\quad+\lambda_{1,\mathrm{row}}\lVert (I_p-P_U)U\rVert_F^2 \\
+&\quad+\lambda_{1,\mathrm{col}}\lVert (I_q-P_V)V\rVert_F^2 \\
+&\quad+\lambda_2\lVert U^\top U-V^\top V\rVert_F^2.
 \end{aligned}
 $$
 
@@ -132,7 +132,7 @@ res_learner$learner_estimate[1:5, 1:5]
 
 ## Multiple source populations
 
-When applying the LEARNER or D-LEARNER method with multiple source populations, we replace the projection matrices $P_U$ and $P_V$ with weighted averages of the corresponding projection matrices in the source populations. Specifically, let $\hat U_k\hat\Lambda_k\hat V_k^\top$ denote the rank-$r$ truncated singular value decomposition of the observed matrix in source population $k$, for $k=1,\ldots,K$. Then, the weighted averages are given by
+When applying the LEARNER or D-LEARNER method with multiple source populations, we replace the projection matrices $P_U$ and $P_V$ with weighted averages of the corresponding projection matrices in the source populations. Specifically, let $\hat U_k\hat\Lambda_k\hat V_k^\top$ denote the rank $r$ truncated singular value decomposition of the observed matrix in source population $k$, for $k=1,\ldots,K$. Then, the weighted averages are given by
 
 $$
 \bar P_U = \sum_{k=1}^K w_k\hat U_k\hat U_k^\top,\qquad
@@ -141,7 +141,7 @@ $$
 
 where $w_k$ is the weight assigned to source population $k$, with $w_k\geq 0$ and $\sum_{k=1}^K w_k=1$.
 
-By default, the weights are estimated based on the degree of similarity in the estimated latent spaces between each source population and the target population (see Equation (3) of McGrath et al. 2026). Let $\hat U_0\hat\Lambda_0\hat V_0^\top$ denote the rank-$r$ truncated SVD of $Y_0$. The weights are given by
+By default, the weights are estimated based on the degree of similarity in the estimated latent spaces between each source population and the target population (see Equation (3) of McGrath et al. 2026). Let $\hat U_0\hat\Lambda_0\hat V_0^\top$ denote the rank $r$ truncated SVD of $Y_0$. The weights are given by
 
 $$
 w_k=\frac{(d_k+\epsilon)^{-1}}
@@ -151,8 +151,8 @@ $$
 where
 
 $$
-d_k=\|\hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\|_F^2
-+\|\hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\|_F^2
+d_k=\lVert \hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\rVert_F^2
++\lVert \hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\rVert_F^2
 $$
 
 and $\epsilon=10^{-12}$ is a small constant used to avoid division by zero. If there are missing entries in $Y_0$, they are set to 0 when estimating the weights. Alternatively, the weights can be specified via the `source_weights` argument.
