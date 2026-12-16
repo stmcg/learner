@@ -1,4 +1,4 @@
-### learner version 1.1.0 (unreleased)
+### learner version 2.0.0 (TBD)
 
 * Added support for multiple source populations in `learner` (and `cv.learner`) and `dlearner`
 * Added support for separate penalty parameters for the two latent spaces in `learner` (and `cv.learner`)
