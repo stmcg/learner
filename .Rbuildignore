@@ -5,3 +5,4 @@
 ^data-raw$
 ^README_files/
 ^\.Rprofile$
+^docs$
