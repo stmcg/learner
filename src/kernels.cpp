@@ -25,7 +25,12 @@ SourceSpaces prepare_spaces(const Rcpp::List &sources,
   spaces.weights = weights;
   for (R_xlen_t k = 0; k < sources.size(); ++k) {
     Eigen::MatrixXd source = Rcpp::as<Eigen::MatrixXd>(sources[k]);
+#if EIGEN_MAJOR_VERSION >= 5
+    Eigen::BDCSVD<Eigen::MatrixXd,
+                  Eigen::ComputeThinU | Eigen::ComputeThinV> svd(source);
+#else
     Eigen::BDCSVD<Eigen::MatrixXd> svd(source, Eigen::ComputeThinU | Eigen::ComputeThinV);
+#endif
     spaces.u.push_back(svd.matrixU().leftCols(r));
     spaces.v.push_back(svd.matrixV().leftCols(r));
     if (k == 0) {
