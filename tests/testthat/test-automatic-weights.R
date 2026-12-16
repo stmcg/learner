@@ -53,34 +53,28 @@ test_that('weights handle coincident, orthogonal, and full-rank spaces', {
   expect_equal(dlearner(list(b, a), a, 1)$source_weights, rev(fit$source_weights))
 })
 
-test_that('automatic CV scores and weights match independent fold-specific fits', {
-  d <- auto_fixture(); d$target[c(1, 10)] <- NA
-  set.seed(92)
-  cv <- cv.learner(d$sources, d$target, r = 2, lambda_1_row_all = c(0, 2),
-                  lambda_1_col_all = c(1, 3), lambda_2_all = c(0, .1),
-                  step_size = .01, n_folds = 3,
-                  control = list(max_iter = 9, threshold = 0))
-  expected <- manual_cv_scores(d$sources, d$target, c(0, 2), c(1, 3),
-                              c(0, .1), weights = 'auto')
-  expect_equal(cv$mse_all, expected, tolerance = 1e-10)
-  expect_equal(cv$source_weights, reference_weights(d$sources, d$target, 2),
-               tolerance = 1e-12)
-  set.seed(92)
-  observed <- which(!is.na(d$target))
-  indices <- sample(observed, length(observed), replace = FALSE)
-  for (fold in 1:3) {
-    held <- indices[seq.int(floor((fold-1)*length(indices)/3)+1,
-                            floor(fold*length(indices)/3))]
-    train <- d$target; train[held] <- NA
-    expect_equal(cv$fold_source_weights[fold, ],
-                 reference_weights(d$sources, train, 2), tolerance = 1e-12)
-    # Changing held-out values cannot affect that fold's training weights.
-    changed <- d$target; changed[held] <- changed[held] + 1e4
+test_that('automatic CV uses weights estimated from the full target data', {
+  d <- auto_fixture()
+
+  for (missing in c(FALSE, TRUE)) {
+    y <- d$target
+    if (missing) y[c(1, 10)] <- NA_real_
+
+    weights <- reference_weights(d$sources, y, 2)
+
     set.seed(92)
-    perturbed <- cv.learner(d$sources, changed, 2, 1, 1, .01, n_folds = 3,
-                            control = list(max_iter = 2))
-    expect_equal(perturbed$fold_source_weights[fold, ],
-                 cv$fold_source_weights[fold, ], tolerance = 1e-12)
+    cv <- cv.learner(d$sources, y, r = 2,
+                     lambda_1_row_all = c(0, 2),
+                     lambda_1_col_all = c(1, 3),
+                     lambda_2_all = c(0, .1),
+                     step_size = .01, n_folds = 3,
+                     control = list(max_iter = 9, threshold = 0))
+
+    expected <- manual_cv_scores(d$sources, y, c(0, 2), c(1, 3),
+                                 c(0, .1), weights = weights)
+
+    expect_equal(cv$source_weights, weights, tolerance = 1e-12)
+    expect_equal(cv$mse_all, expected, tolerance = 1e-10)
   }
 })
 
@@ -100,27 +94,6 @@ test_that('single-source weighting helper needs no target decomposition', {
   # the helper should return before attempting a target SVD.
   expect_identical(source_subspace_weights(bases, d$target * NA_real_, 2), 1)
 })
-
-test_that('CV kernel rejects incompatible fold-weight matrix dimensions', {
-  d <- auto_fixture()
-  call_kernel <- function(weights) {
-    cv_learner_cpp(
-      Y_source = d$sources, Y_target = d$target,
-      source_weights = c(.5, .5), row_grid = 1, col_grid = 1,
-      balance_grid = 1, step_size = .01, max_iter = 2L,
-      threshold = 0, n_cores = 1L, r = 2L, max_value = 10,
-      index_set = list(0:23, 24:47), relative = FALSE, window = 1L,
-      fold_source_weights = weights)
-  }
-  expect_error(call_kernel(matrix(.5, 1, 2)),
-               'fold_source_weights has incompatible dimensions', fixed = TRUE)
-  expect_error(call_kernel(matrix(1, 2, 1)),
-               'fold_source_weights has incompatible dimensions', fixed = TRUE)
-  expect_error(call_kernel(matrix(numeric(), 0, 2)),
-               'fold_source_weights has incompatible dimensions', fixed = TRUE)
-  expect_no_error(call_kernel(matrix(.5, 2, 2)))
-})
-
 
 test_that('NULL and omitted weights use the empirical rule in all entry points', {
   d <- auto_fixture()
@@ -143,9 +116,11 @@ test_that('NULL and omitted weights use the empirical rule in all entry points',
     expect_equal(cv(source_weights = NULL), cv(source_weights = 'auto'))
     expected <- reference_weights(d$sources, y, 2)
     expect_equal(cv(source_weights = NULL)$source_weights, expected)
+    expect_equal(cv()$mse_all,
+                 cv(source_weights = expected)$mse_all,
+                 tolerance = 1e-10)
     equal <- cv(source_weights = c(1, 1))
     expect_equal(equal$source_weights, c(.5, .5))
-    expect_equal(equal$fold_source_weights, matrix(.5, 3, 2))
     expect_equal(equal$mse_all, cv(source_weights = 'equal')$mse_all)
     expect_equal(fit(source_weights = c(1, 1))$learner_estimate,
                  fit(source_weights = 'equal')$learner_estimate)

@@ -47,7 +47,9 @@
 #' See McGrath et al. (2026) for further details.
 #'
 #' When the source weights are estimated rather than specified, the
-#' weights are estimated separately in each training data set.
+#' weights are estimated using all observed entries of the target
+#' population matrix prior to performing cross-validation. The weights
+#' are held fixed throughout the cross-validation procedure.
 #'
 #' @return A list with the following elements:
 #' \item{lambda_1_min}{Value of \eqn{\lambda_1} corresponding to the
@@ -87,12 +89,8 @@
 #' \code{lambda_1_row} and \code{lambda_1_col} are equal.
 #' For fits that were not performed due to non-finite values encountered
 #' in earlier folds, \code{updates} and \code{stop_code} are \code{NA}.}
-#' \item{source_weights}{Numeric vector containing the source weights.
-#' When the weights are estimated, these are estimated using all
-#' observed entries of the target population matrix.}
-#' \item{fold_source_weights}{Matrix containing the source weights
-#' used in each cross-validation fold. The rows correspond to the
-#' folds and the columns correspond to the source populations.}
+#' \item{source_weights}{Numeric vector containing the source weights
+#' used in the cross-validation procedure.}
 #' \item{source_weight_method}{Character string indicating the method
 #' used to select the source weights, as in \code{\link{learner}}.}
 #' \item{n_observed}{Number of observed entries in the target
@@ -167,6 +165,9 @@ cv.learner <- function(Y_source, Y_target, r, lambda_1_all = NULL, lambda_2_all,
   n_indices <- length(available_indices)
   validate_count(n_folds, 'n_folds', lower = 2, upper = n_indices)
   validate_count(n_cores, 'n_cores')
+
+  sources$weights <- resolve_source_weights(sources, Y_target, r)
+
   indices <- sample(available_indices, size = n_indices, replace = FALSE) - 1L
   index_set <- vector('list', n_folds)
   for (fold in seq_len(n_folds)) {
@@ -175,20 +176,11 @@ cv.learner <- function(Y_source, Y_target, r, lambda_1_all = NULL, lambda_2_all,
     index_set[[fold]] <- indices[seq.int(start, end)]
   }
 
-  bases <- if (sources$mode == "auto" && length(sources$matrices) > 1L)
-    lapply(sources$matrices, svd, nu = r, nv = r) else NULL
-  fold_weights <- t(matrix(vapply(index_set, function(held_out) {
-    training <- Y_target
-    training[held_out + 1L] <- NA_real_
-    resolve_source_weights(sources, training, r, bases)
-  }, numeric(length(sources$matrices))), nrow = length(sources$matrices)))
-  final_weights <- resolve_source_weights(sources, Y_target, r, bases)
-
   cv_result <- cv_learner_cpp(sources$matrices, Y_target, sources$weights,
-                           grid$row, grid$col, grid$balance, step_size,
-                           control$max_iter, control$threshold, n_cores, r,
-                           control$max_value, index_set, control$stopping_rule == "relative", control$window,
-                           fold_weights)
+                              grid$row, grid$col, grid$balance, step_size,
+                              control$max_iter, control$threshold, n_cores, r,
+                              control$max_value, index_set,
+                              control$stopping_rule == "relative", control$window)
   scores <- cv_result$scores
   if (!any(is.finite(scores))) stop('No candidate produced finite validation errors.')
   if (any(!is.finite(scores))) warning('Some candidates produced non-finite validation errors and were excluded.')
@@ -206,15 +198,15 @@ cv.learner <- function(Y_source, Y_target, r, lambda_1_all = NULL, lambda_2_all,
     return(list(lambda_1_min = grid$row[best], lambda_2_min = grid$balance[best],
                 mse_all = mse_all, r = r, lambda_1_all = lambda_1_all,
                 lambda_2_all = lambda_2_all, n_observed = n_indices,
-                cv_diagnostics = cv_diagnostics, source_weights = final_weights,
-                fold_source_weights = fold_weights, source_weight_method = sources$mode))
+                cv_diagnostics = cv_diagnostics, source_weights = sources$weights,
+                source_weight_method = sources$mode))
   }
   list(lambda_1_min = NA_real_, lambda_2_min = grid$balance[best],
        lambda_1_row_min = grid$row[best], lambda_1_col_min = grid$col[best],
        mse_all = mse_all, r = r, lambda_1_row_all = lambda_1_row_all,
        lambda_1_col_all = lambda_1_col_all, lambda_2_all = lambda_2_all,
        n_observed = n_indices, cv_diagnostics = cv_diagnostics,
-       source_weights = final_weights, fold_source_weights = fold_weights,
+       source_weights = sources$weights,
        source_weight_method = sources$mode)
 }
 

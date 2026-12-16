@@ -183,7 +183,7 @@ res_dlearner_fixed <- dlearner(Y_source = dat_multisource$Y_source,
 
 ### LEARNER method
 
-To apply the LEARNER method with multiple source populations, we first select the penalty parameters via cross-validation. In this example, we use a common penalty parameter for the two latent spaces. If the source weights are not specified, the weights are estimated separately in each training data set in the cross-validation procedure.
+To apply the LEARNER method with multiple source populations, we first select the penalty parameters via cross-validation. In this example, we use a common penalty parameter for the two latent spaces.
 
 ```{r multisource-cv}
 set.seed(815)
@@ -198,14 +198,13 @@ res_cv.learner_multi$lambda_1_min
 res_cv.learner_multi$lambda_2_min
 ```
 
-The weights estimated using all observed entries of the target population matrix and the weights estimated in each training data set are given by the `source_weights` and `fold_source_weights` components of the output, respectively.
+The estimated weights are given by the `source_weights` component of the output.
 
 ```{r multisource-weights}
 res_cv.learner_multi$source_weights
-res_cv.learner_multi$fold_source_weights
 ```
 
-Next, we apply the LEARNER method with the selected penalty parameters. By leaving `source_weights` unspecified, the weights are estimated using all observed entries of the target population matrix.
+Next, we apply the LEARNER method with the selected penalty parameters.
 
 ```{r multisource-fit}
 res_learner_multi <- learner(Y_source = dat_multisource$Y_source,
