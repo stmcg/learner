@@ -147,10 +147,11 @@ res_dlearner$dlearner_estimate[1:5, 1:5]
 
 ## Advanced examples
 
-A [separate vignette](vignettes/advanced-learner.Rmd) illustrates how to
-apply the LEARNER and D-LEARNER methods in more complex settings, such
-as when there are multiple source populations. The vignette can be
-accessed via:
+A [separate vignette](vignettes/advanced-learner.Rmd) provides an
+overview of the LEARNER and D-LEARNER methods and illustrates two
+extensions of these methods: the use of data from multiple source
+populations and the use of separate penalty parameters for the two
+latent spaces. The vignette can be accessed via:
 
 ``` r
 vignette("advanced-learner", package = "learner")

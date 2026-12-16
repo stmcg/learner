@@ -1,5 +1,5 @@
 ---
-title: "LEARNER: Separate Penalties, Multiple Sources, and Diagnostics"
+title: "Overview and extensions of the LEARNER and D-LEARNER methods"
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -7,7 +7,7 @@ output:
     includes:
       after_body: copy-code.html
 vignette: >
-  %\VignetteIndexEntry{LEARNER: Separate Penalties, Multiple Sources, and Diagnostics}
+  %\VignetteIndexEntry{Overview and extensions of the LEARNER and D-LEARNER methods}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -18,534 +18,245 @@ has_ggplot <- requireNamespace("ggplot2", quietly = TRUE) &&
   utils::packageVersion("ggplot2") >= "3.4.0"
 ```
 
-The README introduces LEARNER with one source and a common space penalty.
-Here we extend that analysis in two directions: allowing different penalties
-for the two latent spaces, and borrowing information from multiple sources.
-We then check the selected parameters and the optimization results.
+In this vignette, we first briefly review the LEARNER and D-LEARNER methods. We then expand on the example in the README file by illustrating two extensions of the methods: (i) specifying separate penalty parameters for the two latent spaces in the LEARNER method and (ii) applying the LEARNER and D-LEARNER methods with multiple source populations. See McGrath et al. (2026) for further details on the methods.
 
-Paste each code block into the RStudio Console, or run it in an R script,
-following the order below. The Copy buttons copy code
-without the printed output; they do not run R in this page. The complete script
-below uses the same examples and requires the package version accompanying this
-vignette. Runtime depends on your machine and package build; the diagnostic section
-repeats cross-validation (CV). To run the download, open `advanced-learner.R`
-in RStudio and select Source with Echo, or run
-`source("advanced-learner.R", echo = TRUE, max.deparse.length = Inf)` from
-the directory where you saved it. Echo shows the code and printed results,
-including selected penalties and stopping codes. Without `max.deparse.length`,
-R may cut long echoed commands short with `[ TRUNCATED ]`; the printed
-results are not affected.
+We assume that the reader has installed and loaded the package as illustrated in the README file.
 
-```{r download-script, echo=FALSE, results='asis'}
-script_path <- "../inst/examples/advanced-learner.R"
-if (!file.exists(script_path)) {
-  script_path <- system.file("examples", "advanced-learner.R", package = "learner")
-}
-script_text <- paste(readLines(script_path, warn = FALSE), collapse = "\n")
-cat('<p><a download="advanced-learner.R" href="data:text/plain;charset=utf-8,',
-    utils::URLencode(script_text, reserved = TRUE),
-    '">Download the complete R script</a></p>', sep = "")
-```
-
-### Before you start
-
-This tutorial needs the development version of learner. Run the check below to
-load the data and confirm that your installation supports the plotting calls
-and the saved CV diagnostics.
-If it fails, follow the installation instructions before continuing.
-
-```{r load-package, message=FALSE}
-install_help <- paste(
-  "Install the development version of learner with",
-  "devtools::install_github(\"stmcg/learner\"), then restart R and rerun",
-  "from the top.")
-if (!requireNamespace("learner", quietly = TRUE)) {
-  stop(install_help,
-       call. = FALSE)
-}
-required_data <- c("dat_asymmetric", "dat_multisource")
-available_data <- utils::data(package = "learner")$results[, "Item"]
-missing_data <- setdiff(required_data, available_data)
-if (length(missing_data)) {
-  stop(paste0("Your installed learner package is missing: ",
-              paste(missing_data, collapse = ", "),
-              ". ", install_help), call. = FALSE)
-}
+```{r load-package, include=FALSE}
 library(learner)
-data("dat_asymmetric", "dat_multisource", package = "learner")
-
-if (!requireNamespace("ggplot2", quietly = TRUE) ||
-    utils::packageVersion("ggplot2") < "3.4.0") {
-  stop('Install ggplot2 >= 3.4.0 with install.packages("ggplot2"), then rerun.',
-       call. = FALSE)
-}
-# Check behavior rather than relying on a development version number.
-compatible <- local({
-  y <- diag(c(4, 2, 1))
-  target <- diag(c(4, 0, 0))
-  cv <- cv.learner(y, target, r = 1, lambda_1_all = 1, lambda_2_all = 1,
-                   step_size = 0.001, n_folds = 2, control = list(max_iter = 2))
-  all(c("lambda_1_all", "lambda_2_all", "n_observed",
-        "cv_diagnostics") %in% names(cv))
-})
-if (!compatible) {
-  stop(paste("This learner installation lacks the CV metadata used here.",
-             install_help), call. = FALSE)
-}
-
 ```
 
-If this block reports errors, resolve the first error before running anything
-else. Pasting several expressions into the Console can continue after an error;
-later messages may only be consequences of the first failure.
+## LEARNER and D-LEARNER methods with a single source population
 
-### Installation
+Let $Y_0$ and $Y_1$ denote the observed matrices of size $p\times q$ in the target and source populations, respectively. For $k=0,1$, we view $Y_k$ as a noisy version of a rank-$r$ matrix $\Theta_k$, which we refer to as the knowledge graph. The target of inference is the target population knowledge graph, $\Theta_0$.
 
-This tutorial needs the development version of learner. The version on CRAN
-(1.0.0 at the time of writing) does not include the example datasets or the
-plotting functions used here. Install the development version from GitHub:
-
-```
-# install.packages("devtools")
-devtools::install_github("stmcg/learner")
-```
-
-Restart R after installing, then run the first code block again. The package
-compiles C++ code, so you need a compiler: Xcode Command Line Tools on macOS or
-Rtools on Windows.
-
-If the check still fails after installing, use `packageVersion("learner")` and
-`find.package("learner")` to see which installation R is using.
-
-
-
-An OpenMP startup message means that multithreading is unavailable in that
-installation. These examples use the default single core and can still run.
-
-## 1. Base Case: D-LEARNER and LEARNER with One Source
-
-Write the target estimate as $UV^\top$, with $U$ of size $p\times r$ and $V$
-of size $q\times r$. Let $P_U$ and $P_V$ project onto the leading source
-singular-vector spaces. The columns of $U$ span the signal matrix's column
-space, and the columns of $V$ span its row space. We use U-space and
-V-space throughout. In the package interface, `lambda_1_row` acts on $U$
-and `lambda_1_col` acts on $V$.
-
-D-LEARNER estimates the target by direct projection, $P_UY_0P_V$, without
-iterative optimization or penalty tuning. LEARNER fits target factors while
-penalizing departures from the source spaces. With complete target data $Y_0$,
-its single-source, common-penalty objective is
+Let $\hat U_1\hat\Lambda_1\hat V_1^\top$ denote the rank-$r$ truncated singular value decomposition (SVD) of $Y_1$. We denote the projection matrices for the estimated column and row spaces of the source population knowledge graph by
 
 $$
-L(U,V)=\|UV^\top-Y_0\|_F^2
-+\lambda_1\|(I_p-P_U)U\|_F^2
-+\lambda_1\|(I_q-P_V)V\|_F^2
-+\lambda_2\|U^\top U-V^\top V\|_F^2.
+P_U = \hat U_1\hat U_1^\top,\qquad
+P_V = \hat V_1\hat V_1^\top.
 $$
 
-The first term fits the target data. The next two encourage the target factors
-to follow the source spaces, with common strength `lambda_1`. The last term,
-controlled by `lambda_2`, balances the scales of the two factors.
+### LEARNER method
 
-For missing target entries, the fit term uses only observed entries and is
-divided by the observed fraction. Penalty terms stay the same. The examples
-below have complete observed matrices and fix the rank at 3 to focus on the
-extensions. See `?learner` for optimization settings and stopping codes.
+The LEARNER method estimates $\Theta_0$ by $\tilde U\tilde V^\top$, where $(\tilde U,\tilde V)$ are obtained by numerically solving the following optimization problem:
 
-## 2. Separate U- and V-Space Penalties
+$$
+\begin{aligned}
+\underset{U\in\mathbb{R}^{p\times r},\,V\in\mathbb{R}^{q\times r}}{\operatorname{arg\,min}}
+\big\{&\|UV^\top-Y_0\|_F^2 \\
+&+\lambda_1\|(I_p-P_U)U\|_F^2 \\
+&+\lambda_1\|(I_q-P_V)V\|_F^2 \\
+&+\lambda_2\|U^\top U-V^\top V\|_F^2\big\},
+\end{aligned}
+$$
 
-### An asymmetric example
+where $\lambda_1$ and $\lambda_2$ are nonnegative penalty parameters, $I_p$ and $I_q$ denote the identity matrices of size $p\times p$ and $q\times q$, respectively, and $\|\cdot\|_F$ denotes the Frobenius norm. The first term is the sum of squared differences between the entries of $UV^\top$ and $Y_0$. The second and third terms penalize differences between the estimated column and row spaces, respectively, in the source and target populations. Hence, $\lambda_1$ controls the degree of transfer learning between the populations. The fourth term serves to balance the scales of $U$ and $V$. The penalty parameters $\lambda_1$ and $\lambda_2$ can be selected via cross-validation, as illustrated in the README file.
 
-`dat_asymmetric` contains one source and one target, each with 100 rows and 50
-columns. Their rank-3 true signals share the U-space but have different
-V-spaces. Independent normal noise has variance 0.10 for the target and 0.01
-for the source. The estimated spaces are affected by noise, even on the shared
-side.
+When there are missing entries in $Y_0$, the first term in the objective function is computed over the observed entries of $Y_0$ and divided by the proportion of entries that are observed. The same adjustment is made in the extensions of LEARNER described below.
 
-The construction follows the U-shared/V-perturbed setting in Section 2.4.1 of
-the Supporting Information of McGrath et al. (2026), with smaller matrices and
-rank 3. See `?dat_asymmetric` for details. The dataset includes the true signals,
-but the fitting and tuning code below uses only the observed matrices.
+### D-LEARNER method
 
-```{r asymmetric-data}
-asym <- dat_asymmetric
+The D-LEARNER method is based on the assumption that the underlying column and row spaces of the source and target population knowledge graphs are the same. The D-LEARNER estimate of $\Theta_0$ is given by
+
+$$
+P_UY_0P_V.
+$$
+
+That is, the target population data are projected onto the estimated latent spaces of the source population. Unlike LEARNER, D-LEARNER does not require specifying penalty parameters. The method requires that there be no missing entries in $Y_0$.
+
+## Separate penalty parameters
+
+The LEARNER method allows for separate penalty parameters for the two latent spaces. This may be particularly useful when the degree of similarity between the source and target populations differs across the two latent spaces.
+
+In this case, the objective function in the LEARNER method takes the form
+
+$$
+\begin{aligned}
+&\|UV^\top-Y_0\|_F^2 \\
+&\quad+\lambda_{1,\mathrm{row}}\|(I_p-P_U)U\|_F^2 \\
+&\quad+\lambda_{1,\mathrm{col}}\|(I_q-P_V)V\|_F^2 \\
+&\quad+\lambda_2\|U^\top U-V^\top V\|_F^2.
+\end{aligned}
+$$
+
+The penalty parameters $\lambda_{1,\mathrm{row}}$ and $\lambda_{1,\mathrm{col}}$ are specified via the arguments `lambda_1_row` and `lambda_1_col`, respectively, of the `learner` function, instead of the common penalty parameter `lambda_1`. Setting $\lambda_{1,\mathrm{row}}=\lambda_{1,\mathrm{col}}$ yields the objective function with a common penalty parameter for the two latent spaces.
+
+### Example
+
+We illustrate the LEARNER method with separate penalty parameters using the simulated data set `dat_asymmetric`. In this data set, the underlying column spaces are the same but the underlying row spaces differ between the source and target populations. The true population matrices have rank 3.
+
+We can visualize the estimated latent spaces in the two populations by plotting the corresponding projection matrices via the `plot_source_spaces` function.
+
+```{r asymmetric-spaces, fig.width=7, fig.height=6}
+plot_source_spaces(Y_target = dat_asymmetric$Y_target,
+                   Y_source = dat_asymmetric$Y_source,
+                   r = 3, max_display = 20)
 ```
 
-### Specify separate penalties
-
-A source may resemble the target more closely in one space than in the other.
-Separate penalties let us control how strongly LEARNER borrows from each:
-
-$$
-L_{\rm separate}(U,V)=\|UV^\top-Y_0\|_F^2
-+\lambda_{1,\rm row}\|(I_p-P_U)U\|_F^2
-+\lambda_{1,\rm col}\|(I_q-P_V)V\|_F^2
-+\lambda_2\|U^\top U-V^\top V\|_F^2.
-$$
-
-Use `lambda_1_row` for U and `lambda_1_col` for V. Equal values recover the
-common-penalty objective. Larger values impose stronger constraints; the
-penalties are not direct measurements of similarity. D-LEARNER has no penalty
-parameters, so this extension applies to LEARNER.
-
-### Select penalties and refit
-
-Supply both space grids to `cv.learner()` instead of `lambda_1_all`. It evaluates
-all row, column, and balance combinations. Calling `set.seed()` makes the random
-fold assignment reproducible.
-
-The default stopping rule checks whether the absolute change between successive
-recorded objective values is below `0.001`. We raise the iteration limit from
-100 to 2000 for both CV and the final fit, giving each fit more time to meet
-that threshold. Fits can stop earlier. The step size is `0.003`; Section 4
-checks how the results change with a smaller step and a larger iteration limit.
+As in the README file, we can select the penalty parameters via the `cv.learner` function. In this example, we consider three candidate values (0, 10, and 100) for each of `lambda_1_row` and `lambda_1_col` and four candidate values for `lambda_2`. We specify a rank of 3 and perform three-fold cross-validation. We also increase the maximum number of iterations in the numerical optimization algorithm to 2000 via the `control` argument.
 
 ```{r asymmetric-cv}
-asym_space_grid <- c(0, 10, 100)
-asym_balance_grid <- c(0.001, 0.01, 0.1, 1)
 set.seed(815)
-cv_separate <- cv.learner(
-  asym$Y_source, asym$Y_target, r = 3,
-  lambda_1_row_all = asym_space_grid,
-  lambda_1_col_all = asym_space_grid,
-  lambda_2_all = asym_balance_grid,
-  n_folds = 3, step_size = 0.003, control = list(max_iter = 2000))
-c(U = cv_separate$lambda_1_row_min,
-  V = cv_separate$lambda_1_col_min,
-  balance = cv_separate$lambda_2_min)
+res_cv.learner <- cv.learner(Y_source = dat_asymmetric$Y_source,
+                             Y_target = dat_asymmetric$Y_target,
+                             r = 3,
+                             lambda_1_row_all = c(0, 10, 100),
+                             lambda_1_col_all = c(0, 10, 100),
+                             lambda_2_all = c(0.001, 0.01, 0.1, 1),
+                             n_folds = 3, step_size = 0.003,
+                             control = list(max_iter = 2000))
+res_cv.learner$lambda_1_row_min
+res_cv.learner$lambda_1_col_min
+res_cv.learner$lambda_2_min
 ```
 
-Use the selected penalties to refit with all observed target entries:
+We can visualize the results of the cross-validation procedure via the `plot_cv` function. When separate penalty parameters are specified, a heatmap of the cross-validation errors across the candidate values of `lambda_1_row` and `lambda_1_col` is constructed for each value of `lambda_2`. As in the README file, the selected combination of penalty parameters is outlined in black. Note that this function requires the `ggplot2` package (version 3.4.0 or later).
 
-```{r asymmetric-refit}
-fit_separate <- learner(
-  asym$Y_source, asym$Y_target, r = cv_separate$r,
-  lambda_1_row = cv_separate$lambda_1_row_min,
-  lambda_1_col = cv_separate$lambda_1_col_min,
-  lambda_2 = cv_separate$lambda_2_min,
-  step_size = 0.003, control = list(max_iter = 2000))
-dim(fit_separate$learner_estimate)
-fit_separate$convergence_criterion
+```{r asymmetric-cv-plot, eval=has_ggplot, fig.width=8, fig.height=6}
+plot_cv(res_cv.learner)
 ```
 
-`learner_estimate` contains the fitted target matrix. The stopping code applies
-to this final fit: 1 means the stopping criterion was met, 2 means the iteration
-limit was reached, and 3 indicates excessive objective growth or non-finite
-values. Section 4 checks the fits within CV separately.
+If a selected penalty parameter is at the boundary of the set of candidate values, one can consider a wider set of candidate values. Next, we apply the LEARNER method with the selected values of the three penalty parameters.
 
-### View the CV results
-
-`plot_cv()` reads the grids and observed-entry count from the CV result.
-It uses ggplot2, which we checked at the start.
-
-```{r asymmetric-cv-plot, eval=has_ggplot, fig.alt="CV errors across U and V penalties, with one panel per balance penalty and a black outline marking the selected candidate."}
-plot_cv(cv_separate)
+```{r asymmetric-fit}
+res_learner <- learner(Y_source = dat_asymmetric$Y_source,
+                       Y_target = dat_asymmetric$Y_target,
+                       r = res_cv.learner$r,
+                       lambda_1_row = res_cv.learner$lambda_1_row_min,
+                       lambda_1_col = res_cv.learner$lambda_1_col_min,
+                       lambda_2 = res_cv.learner$lambda_2_min,
+                       step_size = 0.003,
+                       control = list(max_iter = 2000))
+res_learner$learner_estimate[1:5, 1:5]
 ```
 
-Each panel corresponds to one balance penalty. The axes show the U and V
-penalties, and the black outline marks the selected combination. Pale blue
-indicates lower error; dark blue indicates higher error, on the same scale
-across panels. Cell labels give the percentage increase above the minimum CV
-mean squared error (MSE). Values are rounded, so a label of zero does not
-necessarily mean an exact tie. Gray cells, when present, mark unavailable
-scores or scores above the plotting cutoff.
 
-## 3. Multiple Sources and Source Weights
+## Multiple source populations
 
-### Prepare aligned sources
+When applying the LEARNER or D-LEARNER method with multiple source populations, we replace the projection matrices $P_U$ and $P_V$ with weighted averages of the corresponding projection matrices in the source populations. Specifically, let $\hat U_k\hat\Lambda_k\hat V_k^\top$ denote the rank-$r$ truncated singular value decomposition of the observed matrix in source population $k$, for $k=1,\ldots,K$. Then, the weighted averages are given by
 
-`dat_multisource` contains one target and two sources, each with 100 rows and 50
-columns. Their rank-3 true signals share latent spaces. Independent normal
-noise has variance 0.10 for the target, 0.01 for A, and 0.50 for B, so A is
-observed more precisely than B.
+$$
+\bar P_U = \sum_{k=1}^K w_k\hat U_k\hat U_k^\top,\qquad
+\bar P_V = \sum_{k=1}^K w_k\hat V_k\hat V_k^\top,
+$$
 
-```{r multiple-data}
-sources <- dat_multisource$Y_source
-target <- dat_multisource$Y_target
-weights <- c(0.7, 0.3)
+where $w_k$ is the weight assigned to source population $k$, with $w_k\geq 0$ and $\sum_{k=1}^K w_k=1$.
+
+By default, the weights are estimated based on the degree of similarity in the estimated latent spaces between each source population and the target population (see Equation (3) of McGrath et al. 2026). Let $\hat U_0\hat\Lambda_0\hat V_0^\top$ denote the rank-$r$ truncated SVD of $Y_0$. The weights are given by
+
+$$
+w_k=\frac{(d_k+\epsilon)^{-1}}
+{\sum_{j=1}^K(d_j+\epsilon)^{-1}},
+$$
+
+where
+
+$$
+d_k=\|\hat U_k\hat U_k^\top-\hat U_0\hat U_0^\top\|_F^2
++\|\hat V_k\hat V_k^\top-\hat V_0\hat V_0^\top\|_F^2
+$$
+
+and $\epsilon=10^{-12}$ is a small constant used to avoid division by zero. If there are missing entries in $Y_0$, they are set to 0 when estimating the weights. Alternatively, the weights can be specified via the `source_weights` argument.
+
+We illustrate the use of both methods with multiple source populations using the simulated data set `dat_multisource`. In this data set, the underlying latent spaces are the same across the two source populations and the target population, but the noise levels differ across the populations. The observed source population matrices are contained in a list, `dat_multisource$Y_source`.
+
+### D-LEARNER method
+
+We can apply the D-LEARNER method as in the README file, except that we specify a list of matrices (rather than a single matrix) for the `Y_source` argument. The rows and columns of each source population matrix must correspond to those of the target population matrix.
+
+```{r multisource-direct}
+res_dlearner <- dlearner(Y_source = dat_multisource$Y_source,
+                         Y_target = dat_multisource$Y_target,
+                         r = 3)
+res_dlearner$source_weights
+res_dlearner$dlearner_estimate[1:5, 1:5]
 ```
 
-Supply sources as a list of matrices, with rows and columns in the same order
-as the target. The functions do not align them for you. Weights follow the list
-order and are normalized to sum to one. We first give A a weight of 0.7 and B a
-weight of 0.3 to illustrate how to specify a combination. These are chosen for
-this example, rather than estimated from the data. To give the two sources
-equal weight, use `weights <- c(1, 1)` instead. CV keeps supplied weights fixed.
+The estimated weights are given by the `source_weights` component of the output. Alternatively, we can specify the weights ourselves. For example, to assign weights of 0.7 and 0.3 to source populations A and B, respectively, we can apply the D-LEARNER method as follows:
 
-When no weights are supplied, the default `source_weights = NULL` estimates
-them from the source and target spaces. We show this option after the
-fixed-weight example below.
-
-### Combine source-space information
-
-For source $k$, let $\hat U_k$ and $\hat V_k$ contain its leading orthonormal
-singular vectors at the chosen rank. Both methods use
-
-$$
-\bar P_U=\sum_k w_k\hat U_k\hat U_k^\top,\qquad
-\bar P_V=\sum_k w_k\hat V_k\hat V_k^\top,
-\quad w_k\geq0,\quad\sum_k w_k=1.
-$$
-
-The same source weights apply to both sides. These are weighted combinations
-of projection matrices, not averages of the observed source matrices. The
-combined matrices need not themselves be orthogonal projectors. A larger weight
-gives a source more influence, but does not guarantee greater accuracy.
-
-### Fit D-LEARNER
-
-D-LEARNER uses the combined matrices directly:
-
-$$
-\widehat\Theta_{\rm D}=\bar P_UY_0\bar P_V.
-$$
-
-```{r multiple-direct}
-fit_direct <- dlearner(sources, target, r = 3, source_weights = weights)
-dim(fit_direct$dlearner_estimate)
+```{r multisource-fixed}
+res_dlearner_fixed <- dlearner(Y_source = dat_multisource$Y_source,
+                               Y_target = dat_multisource$Y_target,
+                               r = 3, source_weights = c(0.7, 0.3))
 ```
 
-The result is stored in `dlearner_estimate`. No step size, iterative optimization,
-or penalty selection is needed. Combining both sides in this way is generally
-not the same as averaging separately fitted single-source estimates.
+### LEARNER method
 
-### Select penalties and fit LEARNER
+To apply the LEARNER method with multiple source populations, we first select the penalty parameters via cross-validation. In this example, we use a common penalty parameter for the two latent spaces. If the source weights are not specified, the weights are estimated separately in each training data set in the cross-validation procedure.
 
-LEARNER uses the same combined matrices in its space penalties. With a common
-space penalty, the objective is
-
-$$
-L_{\rm multi}(U,V)=\|UV^\top-Y_0\|_F^2
-+\lambda_1\|(I_p-\bar P_U)U\|_F^2
-+\lambda_1\|(I_q-\bar P_V)V\|_F^2
-+\lambda_2\|U^\top U-V^\top V\|_F^2.
-$$
-
-Source weights determine each source's contribution to the combined matrices;
-the penalties determine how strongly the target factors are constrained by
-them. LEARNER initializes from the first source and also uses that source to
-choose the rank when `r` is omitted.
-
-We keep the weights fixed during CV and use a step size of `0.0003` for this
-example.
-
-```{r multiple-cv}
+```{r multisource-cv}
 set.seed(815)
-cv_multi <- cv.learner(
-  sources, target, r = 3, source_weights = weights,
-  lambda_1_all = c(0, 1, 10), lambda_2_all = c(0.1, 1),
-  n_folds = 3, step_size = 0.0003, control = list(max_iter = 2000))
-c(space = cv_multi$lambda_1_min, balance = cv_multi$lambda_2_min)
+res_cv.learner_multi <- cv.learner(Y_source = dat_multisource$Y_source,
+                                   Y_target = dat_multisource$Y_target,
+                                   r = 3,
+                                   lambda_1_all = c(0, 1, 10),
+                                   lambda_2_all = c(0.1, 1),
+                                   n_folds = 3, step_size = 0.0003,
+                                   control = list(max_iter = 2000))
+res_cv.learner_multi$lambda_1_min
+res_cv.learner_multi$lambda_2_min
 ```
 
-```{r multiple-cv-plot, eval=has_ggplot, fig.alt="Multiple-source CV error heatmap; the selected candidate lies at the upper endpoints of both grids."}
-plot_cv(cv_multi)
+The weights estimated using all observed entries of the target population matrix and the weights estimated in each training data set are given by the `source_weights` and `fold_source_weights` components of the output, respectively.
+
+```{r multisource-weights}
+res_cv.learner_multi$source_weights
+res_cv.learner_multi$fold_source_weights
 ```
 
-The axes now show the common space penalty and the balance penalty. Both
-selected values, 10 and 1, are the largest in their grids, hence the caption
-"Selection on grid boundary". These small grids keep the example short; an
-analysis using these data should check a wider range.
+Next, we apply the LEARNER method with the selected penalty parameters. By leaving `source_weights` unspecified, the weights are estimated using all observed entries of the target population matrix.
 
-Of the 18 internal CV fits, 4 reach the 2000-update limit, including 2 of the
-3 folds for the selected candidate. Their final objective values alternate
-between higher and lower values. A successful final fit therefore does not
-establish that all CV fits met the stopping criterion. Check the step size as
-well as the iteration limit when you see this pattern.
-
-Refit with the same weights and the selected penalties:
-
-```{r multiple-refit}
-fit_multi <- learner(
-  sources, target, r = cv_multi$r, source_weights = weights,
-  lambda_1 = cv_multi$lambda_1_min, lambda_2 = cv_multi$lambda_2_min,
-  step_size = 0.0003, control = list(max_iter = 2000))
-dim(fit_multi$learner_estimate)
-fit_multi$convergence_criterion
+```{r multisource-fit}
+res_learner_multi <- learner(Y_source = dat_multisource$Y_source,
+                             Y_target = dat_multisource$Y_target,
+                             r = res_cv.learner_multi$r,
+                             lambda_1 = res_cv.learner_multi$lambda_1_min,
+                             lambda_2 = res_cv.learner_multi$lambda_2_min,
+                             step_size = 0.0003,
+                             control = list(max_iter = 2000))
+res_learner_multi$learner_estimate[1:5, 1:5]
+res_learner_multi$source_weights
 ```
 
-Multiple sources can also be combined with separate penalties: replace
-`lambda_1_all` in the CV call by both separate grids, and refit with the selected
-`lambda_1_row` and `lambda_1_col` as in Section 2. The weights remain fixed
-when supplied as a numeric vector.
+To specify the source weights rather than estimate them, one can specify the same vector of weights for the `source_weights` argument of both the `cv.learner` and `learner` functions. One can also use separate penalty parameters with multiple source populations, by specifying the candidate values of the three penalty parameters as in the first example.
 
-### Estimate source weights from the data
+## Numerical optimization
 
-We can also let the package choose the weights by leaving `source_weights`
-at its default, `NULL`. Sources whose estimated row and column spaces are
-closer to those of the target receive more weight. The rule follows Equation
-(3) of McGrath et al. (2026); see `?learner` for the formula.
+The `control` argument of the `learner` and `cv.learner` functions can be used to modify the stopping criteria of the numerical optimization algorithm. By default, the convergence criterion is based on the absolute difference between successive values of the objective function. Alternatively, one can use a criterion based on the relative difference between these values by setting `stopping_rule = "relative"`. With the relative criterion, by default, the algorithm terminates if the relative difference is less than $10^{-6}$ for five consecutive updates (or if another stopping criterion is met).
 
-We use the same data and penalty grids as above. During CV, weights are
-estimated from the training entries of each fold, then kept fixed while the
-penalties are compared. The held-out entries are used to score the fits.
+For illustration, we apply the LEARNER method using the penalty parameters selected in the first example, but with the relative convergence criterion.
 
-```{r empirical-weights-cv}
-set.seed(815)
-cv_empirical <- cv.learner(
-  sources, target, r = 3,
-  lambda_1_all = c(0, 1, 10), lambda_2_all = c(0.1, 1),
-  n_folds = 3, step_size = 0.0003, control = list(max_iter = 2000))
-cv_empirical$source_weights
+```{r relative-convergence}
+res_learner_relative <- learner(Y_source = dat_asymmetric$Y_source,
+                                Y_target = dat_asymmetric$Y_target,
+                                r = res_cv.learner$r,
+                                lambda_1_row = res_cv.learner$lambda_1_row_min,
+                                lambda_1_col = res_cv.learner$lambda_1_col_min,
+                                lambda_2 = res_cv.learner$lambda_2_min,
+                                step_size = 0.003,
+                                control = list(stopping_rule = "relative",
+                                               max_iter = 2000))
 ```
 
-The two values follow the order of `sources` and sum to one. They use all
-observed target entries, ready for the final fit. To see the weights used in
-each CV fold, inspect `cv_empirical$fold_source_weights`.
+We can examine the convergence of the numerical optimization algorithm by plotting the values of the objective function at each iteration via the `plot_objective` function. The criterion used to terminate the algorithm is given by the `convergence_criterion` component of the output.
 
-Next, refit with the selected penalties. Leaving `source_weights = NULL`
-uses the same empirical rule, now with all observed target entries:
-
-```{r empirical-weights-refit}
-fit_empirical <- learner(
-  sources, target, r = cv_empirical$r,
-  lambda_1 = cv_empirical$lambda_1_min,
-  lambda_2 = cv_empirical$lambda_2_min,
-  step_size = 0.0003, control = list(max_iter = 2000))
-fit_empirical$source_weights
-fit_empirical$convergence_criterion
+```{r relative-objective}
+plot_objective(res_learner_relative)
+res_learner_relative$convergence_criterion
 ```
 
-`fit_empirical$source_weights` agrees with `cv_empirical$source_weights`.
-The stopping code describes the final fit, as in Section 2. D-LEARNER uses
-the same default weighting rule when given a list of sources.
+The relative convergence criterion can similarly be specified via the `control` argument of `cv.learner`. In practice, we recommend using the same numerical optimization settings when selecting the penalty parameters and obtaining the final estimate.
 
-For an incomplete target, missing entries are temporarily replaced by zero
-when estimating the spaces used for weighting. They remain excluded from the
-fitting loss. If many entries are missing in a structured pattern, compare
-these weights with a chosen numeric combination, such as equal weights.
+In addition to examining the convergence criterion for the final estimate, we can examine the criteria used to terminate the numerical optimization algorithm for the fits performed during cross-validation. For example, for the selected combination of penalty parameters in the first example, we can obtain the number of iterations and the stopping criterion for each fold from the `cv_diagnostics` component of the output of `cv.learner`:
 
-## 4. Diagnostics and Sensitivity Checks
-
-Run Section 2 through the final refit, and the cross-validation in Section 3,
-before starting these checks. They use `asym`, `asym_space_grid`,
-`asym_balance_grid`, `cv_separate`, and `fit_separate` from Section 2, and
-`cv_multi` from Section 3.
-
-### Check grid boundaries and similar CV scores
-
-First, compare the selected penalties with the ends of their candidate grids:
-
-```{r grid-boundaries}
-needed <- c("asym", "asym_space_grid", "asym_balance_grid",
-            "cv_separate", "fit_separate", "cv_multi")
-if (!all(vapply(needed, exists, logical(1), inherits = TRUE))) {
-  stop("Run Section 2 through the final refit, and the cross-validation in ",
-       "Section 3, before starting Section 4.", call. = FALSE)
-}
-selected <- c(U = cv_separate$lambda_1_row_min,
-              V = cv_separate$lambda_1_col_min,
-              balance = cv_separate$lambda_2_min)
-grids <- list(cv_separate$lambda_1_row_all, cv_separate$lambda_1_col_all,
-              cv_separate$lambda_2_all)
-data.frame(parameter = names(selected), selected = unname(selected),
-           lower = vapply(grids, min, numeric(1)),
-           upper = vapply(grids, max, numeric(1)),
-           on_boundary = vapply(seq_along(grids), function(i) {
-             selected[i] %in% range(grids[[i]])
-           }, logical(1)))
-```
-
-The selected U penalty is at the upper end of its grid, as the heatmap caption
-also notes. Try extending that grid while keeping the data and fold seed fixed.
-
-When several CV scores are close, a small change in the folds or optimization
-settings may change which candidate is selected. In that case, avoid attaching
-too much importance to a single selected value. Also remember that the minimum
-CV score was used for tuning; it is not an independent test error.
-
-### Inspect the objective history
-
-```{r asymmetric-objective, fig.alt="Objective values near the smallest recorded value, at the final update of a fit stopped by the tolerance criterion."}
-plot_objective(fit_separate, iterations = "near_optimum")
-```
-
-The plot shows up to 41 recorded values near the minimum. Here the minimum is
-at the last recorded update, so it appears at the right edge of the window.
-The curve still slopes down, but the final change is below the tolerance:
-the fit stopped at update 700 with code 1, before reaching the 2000-update limit.
-
-Use `iterations = "all"` to see the full history, or `iterations = 1:100` to
-choose a range. If a fit reaches its limit with code 2 while the objective is
-still decreasing, allow more updates. If successive values oscillate, try a
-different step size. Neither a flat-looking curve nor code 1 establishes a
-global minimum.
-
-### Repeat CV with a few optimization settings
-
-We compare the original settings with two alternatives: a larger iteration
-limit, and a smaller step size with that larger limit. The data, rank, grids,
-and CV folds stay fixed, so the comparison isolates the optimization settings.
-
-```{r sensitivity-checks}
-fit_summary <- function(cv, fit, step, budget) {
-  data.frame(step_size = step, max_iter = budget,
-             U = cv$lambda_1_row_min, V = cv$lambda_1_col_min,
-             balance = cv$lambda_2_min,
-             min_cv_mse = min(cv$mse_all) / cv$n_observed,
-             updates = length(fit$objective_values),
-             stop_code = fit$convergence_criterion)
-}
-check_setting <- function(step, budget) {
-  set.seed(815)
-  cv <- cv.learner(
-    asym$Y_source, asym$Y_target, r = 3,
-    lambda_1_row_all = asym_space_grid,
-    lambda_1_col_all = asym_space_grid, lambda_2_all = asym_balance_grid,
-    n_folds = 3, step_size = step, control = list(max_iter = budget))
-  fit <- learner(
-    asym$Y_source, asym$Y_target, r = cv$r,
-    lambda_1_row = cv$lambda_1_row_min, lambda_1_col = cv$lambda_1_col_min,
-    lambda_2 = cv$lambda_2_min, step_size = step,
-    control = list(max_iter = budget))
-  fit_summary(cv, fit, step, budget)
-}
-sensitivity <- rbind(
-  fit_summary(cv_separate, fit_separate, 0.003, 2000),
-  check_setting(0.003, 4000),
-  check_setting(0.0015, 4000))
-print(sensitivity, row.names = FALSE)
-```
-
-Increasing the iteration limit leaves the selected penalties and CV score
-unchanged, and the final fit still stops at update 700. With the smaller step,
-the final fit takes 1352 updates; the selected penalties are the same and the
-CV MSE is close to the original value.
-
-These three settings give a useful first check. For your own data, extend the
-comparison if the selected penalties or scores change substantially. The final
-stopping codes describe the refits on all observed target entries. The saved CV
-diagnostics below describe the fits used to select the penalties.
-
-### Inspect the saved CV diagnostics
-
-`cv.learner()` saves one row per candidate and fold in `cv_diagnostics`,
-including the penalties, number of updates, and stopping code. These records
-come from the original CV run, so no training sets need to be fitted again.
-
-First, inspect the folds for the selected separate-penalty candidate:
-
-```{r inner-cv-stopping}
-inner_fits <- subset(cv_separate$cv_diagnostics, selected,
-                     select = c(fold, updates, stop_code))
-print(inner_fits, row.names = FALSE)
-```
-
-All three fits meet the stopping rule here: code 1. Code 2 means the iteration
-limit was reached; code 3 means excessive objective growth or non-finite values
-were detected. If a non-finite fit causes the remaining folds of a candidate to
-be skipped, their update counts and stopping codes are `NA`.
-
-We can also check the whole multiple-source search and its selected candidate:
-
-```{r multiple-cv-stopping}
-with(cv_multi$cv_diagnostics, table(stop_code, useNA = "ifany"))
-subset(cv_multi$cv_diagnostics, selected,
+```{r cv-diagnostics}
+subset(res_cv.learner$cv_diagnostics, selected,
        select = c(fold, updates, stop_code))
 ```
 
-Four of the 18 fits reach the iteration limit, including two folds for the
-selected candidate. These codes identify fits that need closer inspection;
-they do not show whether the objective was decreasing or oscillating. Try a
-different step size or iteration limit and check whether the selection changes.
-Refit an individual training set only if you need its full objective history.
+A stopping code of 1 indicates that the specified convergence threshold was satisfied, whereas a stopping code of 2 indicates that the maximum number of iterations was reached. A stopping code of 3 indicates excessive growth in the objective function or non-finite values.
+
+## References
+
+McGrath, S., Zhu, C., O'Dea, R., Guo, M. and Duan, R. (2026). LEARNER: A transfer learning method for low-rank matrix estimation. *Statistics in Medicine*, 45, e70669. [doi:10.1002/sim.70669](https://doi.org/10.1002/sim.70669).
