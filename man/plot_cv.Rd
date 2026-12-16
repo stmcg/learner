@@ -2,7 +2,7 @@
 % Please edit documentation in R/plotting.R
 \name{plot_cv}
 \alias{plot_cv}
-\title{Plot the LEARNER cross-validation scores}
+\title{Plot the results of cross-validation}
 \usage{
 plot_cv(
   x,
@@ -19,81 +19,98 @@ plot_cv(
 )
 }
 \arguments{
-\item{x}{A result returned by \code{cv.learner()}.}
+\item{x}{Object returned by \code{\link{cv.learner}}.}
 
-\item{lambda_1_all}{Candidate common penalties. Defaults to the grid stored
-in \code{x}. Leave as \code{NULL} when separate penalties were used.}
+\item{lambda_1_all}{Vector of numerics specifying the candidate values of
+\eqn{\lambda_1}, as in \code{\link{cv.learner}}. By default, these values
+are obtained from \code{x}. This argument is not applicable when
+separate penalty parameters are used.}
 
-\item{lambda_2_all}{Candidate balance penalties. Defaults to the grid stored
-in \code{x}.}
+\item{lambda_2_all}{Vector of numerics specifying the candidate values of
+\eqn{\lambda_2}, as in \code{\link{cv.learner}}. By default, these values
+are obtained from \code{x}.}
 
-\item{lambda_1_row_all, lambda_1_col_all}{Candidate row and column penalties.
-Default to the grids stored in \code{x} when separate penalties were used.}
+\item{lambda_1_row_all, lambda_1_col_all}{Vectors of numerics specifying
+the candidate values of \eqn{\lambda_{1,\mathrm{row}}} and
+\eqn{\lambda_{1,\mathrm{col}}}, respectively, as in
+\code{\link{cv.learner}}. By default, these values are obtained from
+\code{x} when separate penalty parameters are used.}
 
-\item{n_observed}{Number of observed target entries. Defaults to the count
-stored in \code{x}, so new CV results are shown as mean squared errors.
-For older results without a stored count, supply it to obtain mean squared
-errors; otherwise the plot uses sums of squared errors.}
+\item{n_observed}{Integer specifying the number of observed entries in
+the target population matrix. By default, this value is obtained from
+\code{x}. If it is not available, the sums of squared errors are used
+instead of the mean squared errors.}
 
-\item{lambda_2_index}{Which balance-penalty panels to draw when separate
-penalties were used, as positions in \code{lambda_2_all}. The default draws
-all of them.}
+\item{lambda_2_index}{Vector of integers specifying the indices of
+\code{lambda_2_all} for which to construct heatmaps. This argument is
+only applicable when separate penalty parameters are used. By default,
+heatmaps are constructed for all values of \eqn{\lambda_2}.}
 
-\item{log_labels}{If TRUE, label the axes with base-10 logarithms of the
-candidates, which must then be positive. The default is FALSE.}
+\item{log_labels}{Logical scalar indicating whether the axis labels
+correspond to the base-10 logarithms of the penalty parameters. If
+\code{TRUE}, the
+candidate values of the penalty parameters displayed on the axes must
+be positive. The default is \code{FALSE}.}
 
-\item{relative_limit}{Cells whose error is more than this fraction above the
-smallest error are drawn gray and labeled as above the cutoff (default 0.3,
-or 30 percent). Use \code{NULL} to color every finite value.}
+\item{relative_limit}{Positive numeric scalar specifying the maximum
+relative increase in the cross-validation error above the smallest error
+to display on the color scale. Values exceeding this limit are displayed
+in gray. The default is \code{0.3}. If set to \code{NULL}, no limit
+is imposed.}
 
-\item{show_values}{Whether to print scores inside cells. Defaults to TRUE.}
+\item{show_values}{Logical scalar indicating whether labels corresponding
+to the cross-validation errors are displayed in the heatmap. The default
+is \code{TRUE}.}
 
-\item{main}{Plot title.}
+\item{main}{Character string specifying the title of the plot.
+The default is \code{"Cross-validation error"}.}
 }
 \value{
-Invisibly, a list describing the plot. It includes the \code{scores},
-the selected combination (\code{best_index}), flags for selections on a grid
-boundary (\code{boundary}), and the ggplot pages (\code{plot} is the first
-page and \code{plots} holds all of them).
+A list returned invisibly, which includes the following elements:
+\item{scores}{Matrix or array containing the cross-validation errors
+(mean squared errors or sums of squared errors).}
+\item{scale}{Character string indicating the measure of error.}
+\item{grids}{List containing the candidate values of the penalty
+parameters.}
+\item{best_index}{Vector containing the indices of the selected values
+of the penalty parameters.}
+\item{boundary}{Logical vector indicating whether the selected values
+are at the boundaries of the corresponding sets of candidate values
+(only when the set contains more than one distinct value).}
+\item{plot}{First ggplot object.}
+\item{plots}{List containing the ggplot objects.}
 }
 \description{
-Compare cross-validation errors across candidate penalties. Pale blue cells
-indicate lower error, darker blue cells indicate higher error, and a black
-box marks the selected combination.
+This function constructs a heatmap of the cross-validation errors for
+the candidate combinations of the penalty parameters in
+\code{\link{cv.learner}}.
 }
 \details{
-Use \code{plot_cv(x)} for results from the current version of
-\code{cv.learner()}. For older results without stored grids, supply the
-original grids in their original order. Explicit arguments take precedence
-over stored values. With a common space penalty, the axes show that penalty
-and the balance penalty. With separate penalties, the axes show row and
-column penalties, with one panel per balance penalty and shared colors.
+When a common penalty parameter is used for the two latent spaces,
+the values of \eqn{\lambda_1} and \eqn{\lambda_2} are displayed on the
+axes. When separate penalty parameters are used, the values of
+\eqn{\lambda_{1,\mathrm{row}}} and \eqn{\lambda_{1,\mathrm{col}}}
+are displayed on the axes, with a separate heatmap for each value of
+\eqn{\lambda_2}. A common color scale is used across the heatmaps.
 
-Colors and cell labels show the increase above the smallest CV error.
-If the minimum is zero, absolute errors are shown instead. Gray cells mark
-unavailable scores (NA) or errors above \code{relative_limit}; the cutoff
-affects only the display. When several combinations tie, the first is marked.
-A selected value at a grid boundary may suggest trying a wider grid.
+The colors and labels indicate the percentage increase in the
+cross-validation error relative to the smallest cross-validation error.
+If the smallest error is 0, the absolute errors are displayed and
+\code{relative_limit} is not applicable. The selected combination of
+penalty parameters is outlined in black. Non-finite errors are displayed
+in gray.
 
-This plot does not check whether the fits converged.
-Requires ggplot2 >= 3.4.0; install it with \code{install.packages("ggplot2")}.
-Save a returned page with \code{ggplot2::ggsave(plot = result$plot, ...)}.
+This function requires the ggplot2 package (version 3.4.0 or later).
 }
 \examples{
-if (requireNamespace("ggplot2", quietly = TRUE) &&
-    utils::packageVersion("ggplot2") >= "3.4.0") {
-row_grid <- c(0.1, 1)
-col_grid <- c(0.1, 2)
-balance_grid <- c(0.1, 1)
-target <- dat_highsim$Y_target[1:12, 1:8]
-set.seed(42)
-cv <- cv.learner(dat_highsim$Y_source[1:12, 1:8], target,
-                 r = 2, lambda_1_row_all = row_grid,
-                 lambda_1_col_all = col_grid, lambda_2_all = balance_grid,
-                 step_size = 0.0003, n_folds = 2,
-                 control = list(max_iter = 20))
-plot_cv(cv)
-
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  set.seed(42)
+  res <- cv.learner(Y_source = dat_highsim$Y_source,
+                    Y_target = dat_highsim$Y_target,
+                    lambda_1_all = c(1, 10, 100),
+                    lambda_2_all = c(1, 10, 100),
+                    step_size = 0.003)
+  plot_cv(res)
 }
 
 }

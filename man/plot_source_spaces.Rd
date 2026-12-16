@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-spaces.R
 \name{plot_source_spaces}
 \alias{plot_source_spaces}
-\title{Compare target and source latent spaces}
+\title{Plot projection matrices for the latent spaces}
 \usage{
 plot_source_spaces(
   Y_target,
@@ -18,52 +18,74 @@ plot_source_spaces(
 )
 }
 \arguments{
-\item{Y_target}{Complete target matrix, or a completed estimate. Missing
-values are not allowed.}
+\item{Y_target}{Matrix containing the target population data (or an
+estimate of the target population knowledge graph). Missing values are
+not allowed.}
 
-\item{Y_source}{Source matrix, or a list of source matrices, with the same
-rows and columns as the target.}
+\item{Y_source}{Matrix or list of matrices containing the source population
+data, as in \code{\link{learner}}. The rows and columns of the matrices
+must correspond to those of \code{Y_target}. Missing values are not allowed.}
 
-\item{r}{Rank used for every matrix.}
+\item{r}{Integer specifying the rank used in the truncated singular
+value decompositions (SVDs). If set to \code{NULL}, the rank is estimated
+from \code{Y_target} using ScreeNOT.}
 
-\item{row_index, column_index}{Optional indices of the rows and columns to
-display. The singular vectors are always computed from the full matrices.}
+\item{row_index, column_index}{Vectors of integers specifying the indices
+of the rows and columns to display, respectively. The default is
+\code{NULL}.}
 
-\item{max_display}{Maximum number of rows, and of columns, to display when
-no indices are given (default 200). Evenly spaced indices are used.}
+\item{max_display}{Integer specifying the maximum number of rows and
+columns to display if their indices are not specified. The default is
+\code{200}. Indices are selected at approximately equally spaced intervals.}
 
-\item{limits}{Optional pair of positive color limits (row side, then column
-side). Each scale is symmetric around zero and shared across populations.
-Values beyond a limit get the extreme color, and their number is returned as
-\code{clipped_count}.}
+\item{limits}{Vector of two positive numerics specifying the upper
+limits of the color scales for the projection matrices corresponding to
+the rows and columns of the input matrices, respectively. By default,
+these limits are determined by the maximum absolute values of the displayed
+entries in the respective projection matrices across populations.}
 
-\item{row_label, column_label}{Axis labels. The defaults are generic, so use
-labels that describe your rows and columns.}
+\item{row_label, column_label}{Character strings specifying the axis labels
+for the rows and columns of the input matrices, respectively.}
 
-\item{target_name}{Label for the target panel.}
+\item{target_name}{Character string specifying the label for the target
+population. The default is \code{"Target population"}.}
 }
 \value{
-Invisibly, a list with the displayed projection matrices
-(\code{row_projectors} and \code{column_projectors}, named by population), the
-displayed \code{row_index} and \code{column_index}, \code{limits}, and
-\code{clipped_count}.
+A list with the following elements (returned invisibly):
+\item{row_projectors,column_projectors}{Lists containing the submatrices
+of \eqn{\hat U_k\hat U_k^\top} and \eqn{\hat V_k\hat V_k^\top}
+displayed for each population, respectively.}
+\item{row_index,column_index}{Vectors containing the indices of the
+rows and columns displayed, respectively.}
+\item{limits}{Vector containing the upper limits of the color scales used.}
+\item{clipped_count}{List containing the numbers of displayed entries
+outside the color scale limits for each type of projection matrix and
+each population.}
 }
 \description{
-Compare patterns in the target and source latent spaces. Similar patterns
-suggest that the populations share similar spaces at the chosen rank.
+This function constructs heatmaps of the projection matrices for the
+estimated latent row and column spaces in the source and target populations.
 }
 \details{
-Each heatmap shows a projection matrix computed from the leading
-singular vectors. Column-side patterns appear above row-side patterns.
-Red indicates negative values and blue positive values; populations share
-a color scale within each side so their patterns can be compared.
+Let \eqn{\hat U_k\hat\Lambda_k\hat V_k^\top} denote the rank-\eqn{r}
+truncated SVD of the input matrix in population \eqn{k}. This function
+constructs heatmaps of \eqn{\hat U_k\hat U_k^\top} and
+\eqn{\hat V_k\hat V_k^\top} (the projection matrices for the column
+and row spaces, respectively) for each population. The SVDs are computed
+from the full input matrices even if only a subset of rows or columns
+is selected for plotting.
 
-Rows and columns must already be aligned across populations. Selecting
-indices changes only what is displayed; spaces are estimated from the full
-matrices. These plots show each population separately, without source weights.
-Similar colors are a visual comparison, not a statistical test of shared spaces.
+A common color scale is used across populations for each type of projection
+matrix. The color scales are symmetric about 0, where negative and
+positive values are represented by shades of red and blue, respectively.
+Values outside the color scale limits are represented by the extreme colors.
 }
 \examples{
-plot_source_spaces(dat_multisource$Y_target, dat_multisource$Y_source,
+plot_source_spaces(Y_target = dat_asymmetric$Y_target,
+                   Y_source = dat_asymmetric$Y_source,
                    r = 3, max_display = 20)
+
+}
+\seealso{
+\code{\link{plot_contributions}}, \code{\link{learner}}
 }

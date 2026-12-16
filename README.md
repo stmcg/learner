@@ -1,5 +1,6 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
+
 <!-- badges: start -->
 
 [![CRAN
@@ -17,7 +18,7 @@ and column spaces between the source and target populations to improve
 estimation in the target population. The methods include the LatEnt
 spAce-based tRaNsfer lEaRning (LEARNER) method and the direct projection
 LEARNER (D-LEARNER) method described by [McGrath et
-al. (2024)](https://doi.org/10.48550/arXiv.2412.20605).
+al. (2026)](https://doi.org/10.1002/sim.70669).
 
 ## Installation
 
@@ -34,12 +35,6 @@ You can install the development version of `learner` from
 ``` r
 # install.packages("devtools")
 devtools::install_github("stmcg/learner")
-```
-
-`plot_cv()` needs the ggplot2 package (version 3.4.0 or later):
-
-``` r
-install.packages("ggplot2")
 ```
 
 ## Example
@@ -73,7 +68,7 @@ can specify candidate values of 1, 10, and 100 for `lambda_1` and
 follows:
 
 ``` r
-set.seed(815)
+set.seed(1234)
 res_cv.learner <- cv.learner(Y_source = dat_highsim$Y_source,
                              Y_target = dat_highsim$Y_target,
                              lambda_1_all = c(1, 10, 100),
@@ -85,11 +80,12 @@ res_cv.learner$lambda_2_min
 #> [1] 1
 ```
 
-The heatmap shows the cross-validation error for each candidate
-combination. Pale blue cells indicate lower error and dark blue cells
-indicate higher error; the black box marks the selected combination.
-This plot requires the optional package `ggplot2` (version 3.4.0 or
-later).
+We can visualize the results of the cross-validation procedure via the
+`plot_cv` function. The heatmap displays the percentage increase in the
+cross-validation error relative to the smallest cross-validation error
+for each combination of the tuning parameters. The selected combination
+of tuning parameters is outlined in black. Note that this function
+requires the `ggplot2` package (version 3.4.0 or later).
 
 ``` r
 plot_cv(res_cv.learner)
@@ -121,10 +117,8 @@ res_learner$learner_estimate[1:5, 1:5]
 #> [5,]  0.5046133  0.01845138 -1.4798209 -0.765601712 -0.2230227
 ```
 
-We can inspect how the objective function changes during optimization
-with `plot_objective()`. A decreasing curve shows progress toward a
-smaller objective; a flat-looking curve alone does not establish
-convergence.
+We can plot the values of the objective function at each iteration of
+the numerical optimization algorithm via the `plot_objective` function.
 
 ``` r
 plot_objective(res_learner)
@@ -153,5 +147,11 @@ res_dlearner$dlearner_estimate[1:5, 1:5]
 
 ## Advanced examples
 
-For multiple sources, source weights, and separate row and column
-penalties, see the [advanced tutorial](vignettes/advanced-learner.Rmd).
+A [separate vignette](vignettes/advanced-learner.Rmd) illustrates how to
+apply the LEARNER and D-LEARNER methods in more complex settings, such
+as when there are multiple source populations. The vignette can be
+accessed via:
+
+``` r
+vignette("advanced-learner", package = "learner")
+```

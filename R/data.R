@@ -13,7 +13,7 @@
 #' }
 #' @details
 #' In this data set, there is a high degree of similarity in the latent spaces between the source and target populations. Specifically, the true source population matrix was obtained by reversing the order of the singular values of the true target population matrix.
-#' The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true source population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
+#' The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true target population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
 #'
 #' @seealso \code{\link{dat_modsim}}
 #'
@@ -34,10 +34,10 @@
 #'   \item{\code{Theta_target}}{A matrix of size \eqn{100 \times 50} (rank 3) representing the true target population matrix.}
 #' }
 #' @details
-#' In this data set, there is a moderate degree of similarity in the latent spaces between the source and target populations. Specifically, the true source population matrix was obtained by (i) reversing the order of the singular values of the true target population matrix and (ii) adding perturbations to the left and right singular vectors of the true target population matrix.
-#' The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true source population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
+#' In this data set, there is a moderate degree of similarity in the latent spaces between the source and target populations. Specifically, the true source population matrix was obtained by (i) reversing the order of the singular values of the true target population matrix and (ii) adding perturbations to the left and right singular vectors of the true target population matrix and orthonormalizing the resulting vectors.
+#' The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true target population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
 #'
-#' @seealso \code{\link{dat_modsim}}
+#' @seealso \code{\link{dat_highsim}}
 #'
 #' @keywords datasets
 "dat_modsim"

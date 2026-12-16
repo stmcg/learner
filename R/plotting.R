@@ -1,37 +1,38 @@
-#' Plot the objective function values of a LEARNER fit
+#' Plot the objective function values
 #'
-#' Plots the values of the objective function at each iteration of the
-#' numerical optimization algorithm in \code{learner}.
+#' This function plots the values of the objective function at each iteration
+#' of the numerical optimization algorithm in \code{\link{learner}}.
 #'
-#' @param x A result returned by \code{learner}.
-#' @param iterations Which iterations to show: \code{"all"} (the default),
-#' \code{"near_optimum"} for up to 41 iterations around the smallest recorded
-#' value, or a vector of iteration numbers such as \code{1:1000}. Use iteration
-#' numbers if you want a different width around the minimum.
-#' @param main Title of the plot. The default is \code{"Objective function"},
-#' with \code{"(near optimum)"} added for the near-optimum view.
+#' @param x Object returned by \code{\link{learner}}.
+#' @param iterations Character string or vector of integers specifying the
+#' iterations to plot. The options \code{"all"} (the default) and
+#' \code{"near_optimum"} correspond to plotting all iterations and up to 41
+#' iterations in the vicinity of the smallest recorded objective function
+#' value, respectively. Alternatively, one can specify the iteration numbers.
+#' @param main Character string specifying the title of the plot.
+#' By default, the title is \code{"Objective function"} (or
+#' \code{"Objective function (near optimum)"} when
+#' \code{iterations = "near_optimum"}).
 #'
-#' @return Invisibly, a data frame of the plotted iterations and objective
-#' values.
+#' @details
+#' The red point denotes the iteration with the smallest recorded value of
+#' the objective function, if included in the plot. The value of the objective
+#' function at the initial point is not included.
 #'
-#' @details The line shows the recorded objective values, and each iteration is
-#' also marked with a dot when 100 or fewer iterations are shown. The red point
-#' marks the smallest recorded value when it is in the displayed range.
-#' Initialization is not included in this history. A curve that zigzags between
-#' two levels means that the objective alternates from one iteration to the next
-#' instead of settling; a flat-looking curve alone does not establish
-#' convergence.
+#' @return A data frame containing the iteration numbers (\code{iteration})
+#' and the corresponding values of the objective function (\code{objective}).
+#' The data frame is returned invisibly.
 #'
-#' The plot is drawn with the current graphics margins, so very small margins
-#' can cut off the title and axis labels.
+#' @seealso \code{\link{learner}}
 #'
 #' @examples
-#' fit <- learner(dat_highsim$Y_source, dat_highsim$Y_target,
-#'                r = 3, lambda_1 = 1, lambda_2 = 1, step_size = 0.003,
-#'                control = list(max_iter = 1000))
-#' plot_objective(fit)
-#' plot_objective(fit, iterations = "near_optimum")
-#' plot_objective(fit, iterations = 1:100)
+#' res <- learner(Y_source = dat_highsim$Y_source,
+#'                Y_target = dat_highsim$Y_target,
+#'                r = 3, lambda_1 = 1, lambda_2 = 1,
+#'                step_size = 0.003, control = list(max_iter = 1000))
+#' plot_objective(res)
+#' plot_objective(res, iterations = "near_optimum")
+#' plot_objective(res, iterations = 1:100)
 #'
 #' @export
 plot_objective <- function(x, iterations = "all", main = NULL) {
@@ -88,71 +89,89 @@ plot_objective <- function(x, iterations = "all", main = NULL) {
   invisible(data.frame(iteration = shown, objective = objective[shown]))
 }
 
-#' Plot the LEARNER cross-validation scores
+#' Plot the results of cross-validation
 #'
-#' Compare cross-validation errors across candidate penalties. Pale blue cells
-#' indicate lower error, darker blue cells indicate higher error, and a black
-#' box marks the selected combination.
+#' This function constructs a heatmap of the cross-validation errors for
+#' the candidate combinations of the penalty parameters in
+#' \code{\link{cv.learner}}.
 #'
-#' @param x A result returned by \code{cv.learner()}.
-#' @param lambda_1_all Candidate common penalties. Defaults to the grid stored
-#' in \code{x}. Leave as \code{NULL} when separate penalties were used.
-#' @param lambda_2_all Candidate balance penalties. Defaults to the grid stored
-#' in \code{x}.
-#' @param lambda_1_row_all,lambda_1_col_all Candidate row and column penalties.
-#' Default to the grids stored in \code{x} when separate penalties were used.
-#' @param n_observed Number of observed target entries. Defaults to the count
-#' stored in \code{x}, so new CV results are shown as mean squared errors.
-#' For older results without a stored count, supply it to obtain mean squared
-#' errors; otherwise the plot uses sums of squared errors.
-#' @param lambda_2_index Which balance-penalty panels to draw when separate
-#' penalties were used, as positions in \code{lambda_2_all}. The default draws
-#' all of them.
-#' @param log_labels If TRUE, label the axes with base-10 logarithms of the
-#' candidates, which must then be positive. The default is FALSE.
-#' @param relative_limit Cells whose error is more than this fraction above the
-#' smallest error are drawn gray and labeled as above the cutoff (default 0.3,
-#' or 30 percent). Use \code{NULL} to color every finite value.
-#' @param show_values Whether to print scores inside cells. Defaults to TRUE.
-#' @param main Plot title.
+#' @param x Object returned by \code{\link{cv.learner}}.
+#' @param lambda_1_all Vector of numerics specifying the candidate values of
+#' \eqn{\lambda_1}, as in \code{\link{cv.learner}}. By default, these values
+#' are obtained from \code{x}. This argument is not applicable when
+#' separate penalty parameters are used.
+#' @param lambda_2_all Vector of numerics specifying the candidate values of
+#' \eqn{\lambda_2}, as in \code{\link{cv.learner}}. By default, these values
+#' are obtained from \code{x}.
+#' @param lambda_1_row_all,lambda_1_col_all Vectors of numerics specifying
+#' the candidate values of \eqn{\lambda_{1,\mathrm{row}}} and
+#' \eqn{\lambda_{1,\mathrm{col}}}, respectively, as in
+#' \code{\link{cv.learner}}. By default, these values are obtained from
+#' \code{x} when separate penalty parameters are used.
+#' @param n_observed Integer specifying the number of observed entries in
+#' the target population matrix. By default, this value is obtained from
+#' \code{x}. If it is not available, the sums of squared errors are used
+#' instead of the mean squared errors.
+#' @param lambda_2_index Vector of integers specifying the indices of
+#' \code{lambda_2_all} for which to construct heatmaps. This argument is
+#' only applicable when separate penalty parameters are used. By default,
+#' heatmaps are constructed for all values of \eqn{\lambda_2}.
+#' @param log_labels Logical scalar indicating whether the axis labels
+#' correspond to the base-10 logarithms of the penalty parameters. If
+#' \code{TRUE}, the
+#' candidate values of the penalty parameters displayed on the axes must
+#' be positive. The default is \code{FALSE}.
+#' @param relative_limit Positive numeric scalar specifying the maximum
+#' relative increase in the cross-validation error above the smallest error
+#' to display on the color scale. Values exceeding this limit are displayed
+#' in gray. The default is \code{0.3}. If set to \code{NULL}, no limit
+#' is imposed.
+#' @param show_values Logical scalar indicating whether labels corresponding
+#' to the cross-validation errors are displayed in the heatmap. The default
+#' is \code{TRUE}.
+#' @param main Character string specifying the title of the plot.
+#' The default is \code{"Cross-validation error"}.
 #'
-#' @return Invisibly, a list describing the plot. It includes the \code{scores},
-#' the selected combination (\code{best_index}), flags for selections on a grid
-#' boundary (\code{boundary}), and the ggplot pages (\code{plot} is the first
-#' page and \code{plots} holds all of them).
+#' @details
+#' When a common penalty parameter is used for the two latent spaces,
+#' the values of \eqn{\lambda_1} and \eqn{\lambda_2} are displayed on the
+#' axes. When separate penalty parameters are used, the values of
+#' \eqn{\lambda_{1,\mathrm{row}}} and \eqn{\lambda_{1,\mathrm{col}}}
+#' are displayed on the axes, with a separate heatmap for each value of
+#' \eqn{\lambda_2}. A common color scale is used across the heatmaps.
 #'
-#' @details Use \code{plot_cv(x)} for results from the current version of
-#' \code{cv.learner()}. For older results without stored grids, supply the
-#' original grids in their original order. Explicit arguments take precedence
-#' over stored values. With a common space penalty, the axes show that penalty
-#' and the balance penalty. With separate penalties, the axes show row and
-#' column penalties, with one panel per balance penalty and shared colors.
+#' The colors and labels indicate the percentage increase in the
+#' cross-validation error relative to the smallest cross-validation error.
+#' If the smallest error is 0, the absolute errors are displayed and
+#' \code{relative_limit} is not applicable. The selected combination of
+#' penalty parameters is outlined in black. Non-finite errors are displayed
+#' in gray.
 #'
-#' Colors and cell labels show the increase above the smallest CV error.
-#' If the minimum is zero, absolute errors are shown instead. Gray cells mark
-#' unavailable scores (NA) or errors above \code{relative_limit}; the cutoff
-#' affects only the display. When several combinations tie, the first is marked.
-#' A selected value at a grid boundary may suggest trying a wider grid.
+#' This function requires the ggplot2 package (version 3.4.0 or later).
 #'
-#' This plot does not check whether the fits converged.
-#' Requires ggplot2 >= 3.4.0; install it with \code{install.packages("ggplot2")}.
-#' Save a returned page with \code{ggplot2::ggsave(plot = result$plot, ...)}.
+#' @return A list returned invisibly, which includes the following elements:
+#' \item{scores}{Matrix or array containing the cross-validation errors
+#' (mean squared errors or sums of squared errors).}
+#' \item{scale}{Character string indicating the measure of error.}
+#' \item{grids}{List containing the candidate values of the penalty
+#' parameters.}
+#' \item{best_index}{Vector containing the indices of the selected values
+#' of the penalty parameters.}
+#' \item{boundary}{Logical vector indicating whether the selected values
+#' are at the boundaries of the corresponding sets of candidate values
+#' (only when the set contains more than one distinct value).}
+#' \item{plot}{First ggplot object.}
+#' \item{plots}{List containing the ggplot objects.}
 #'
 #' @examples
-#' if (requireNamespace("ggplot2", quietly = TRUE) &&
-#'     utils::packageVersion("ggplot2") >= "3.4.0") {
-#' row_grid <- c(0.1, 1)
-#' col_grid <- c(0.1, 2)
-#' balance_grid <- c(0.1, 1)
-#' target <- dat_highsim$Y_target[1:12, 1:8]
-#' set.seed(42)
-#' cv <- cv.learner(dat_highsim$Y_source[1:12, 1:8], target,
-#'                  r = 2, lambda_1_row_all = row_grid,
-#'                  lambda_1_col_all = col_grid, lambda_2_all = balance_grid,
-#'                  step_size = 0.0003, n_folds = 2,
-#'                  control = list(max_iter = 20))
-#' plot_cv(cv)
-#'
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   set.seed(42)
+#'   res <- cv.learner(Y_source = dat_highsim$Y_source,
+#'                     Y_target = dat_highsim$Y_target,
+#'                     lambda_1_all = c(1, 10, 100),
+#'                     lambda_2_all = c(1, 10, 100),
+#'                     step_size = 0.003)
+#'   plot_cv(res)
 #' }
 #'
 #' @export

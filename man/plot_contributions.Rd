@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot-spaces.R
 \name{plot_contributions}
 \alias{plot_contributions}
-\title{Plot variable contributions to latent components}
+\title{Plot contribution scores for the latent components}
 \usage{
 plot_contributions(
   x,
@@ -17,50 +17,69 @@ plot_contributions(
 )
 }
 \arguments{
-\item{x}{A complete estimated matrix, or a \code{learner()} or
-\code{dlearner()} result. The singular vectors are not rotated.}
+\item{x}{Matrix containing an estimate of the target population knowledge
+graph or an object returned by \code{\link{learner}} or
+\code{\link{dlearner}}. Missing values are not allowed in the matrix.}
 
-\item{r}{Number of components. Required for a matrix; for a fitting result
-the default is its rank.}
+\item{r}{Integer specifying the number of latent components to consider.
+By default, the rank used to obtain the estimate is used when \code{x}
+is an object returned by \code{\link{learner}} or \code{\link{dlearner}}.
+This argument must be specified if \code{x} is a matrix.}
 
-\item{row_index, column_index}{Optional indices of the rows and columns to
-display. The singular vectors are always computed from the full matrices.}
+\item{row_index, column_index}{Vectors of integers specifying the indices
+of the rows and columns to display, respectively. The default is
+\code{NULL}.}
 
-\item{max_display}{Maximum number of rows, and of columns, to display when
-no indices are given (default 200). Evenly spaced indices are used.}
+\item{max_display}{Integer specifying the maximum number of rows and
+columns to display if their indices are not specified. The default is
+\code{200}. Indices are selected at approximately equally spaced intervals.}
 
-\item{limits}{Optional pair of positive upper limits for the color scales
-(row side, then column side). Each scale runs from 0 (white) to its limit
-(dark red). Larger values get the darkest color, and their number is returned
-as \code{clipped_count}.}
+\item{limits}{Vector of two positive numerics specifying the upper limits
+of the color scales for the row and column contribution scores, respectively.
+By default, these limits are determined by the maximum displayed scores
+for the rows and columns, respectively.}
 
-\item{row_label, column_label}{Axis labels. The defaults are generic, so use
-labels that describe your rows and columns.}
+\item{row_label, column_label}{Character strings specifying the axis labels
+for the rows and columns of the input matrices, respectively.}
 
-\item{main}{Plot title.}
+\item{main}{Character string specifying the title of the plot.
+The default is \code{"Estimated target contributions"}.
+
+Let \eqn{\hat U\hat\Lambda\hat V^\top} denote the rank-\eqn{r}
+truncated SVD of the estimated target population knowledge graph.
+The contribution scores for the rows and columns of the matrix are
+the squared entries of \eqn{\hat U} and \eqn{\hat V}, respectively.
+For each latent component, the contribution scores sum to 1 over all
+rows and, separately, over all columns. The scores are computed from
+the full matrix even if only a subset of rows or columns is selected
+for plotting. When singular values are tied, the contribution scores
+for the corresponding latent components may not be uniquely defined.
+
+Separate color scales are used for the row and column contribution
+scores, where larger scores are represented by darker shades of red.
+Scores exceeding the upper limits are represented by the darkest shade.}
 }
 \value{
-Invisibly, a list with the full \code{row_scores} and
-\code{column_scores} (variables in rows, components in columns), the displayed
-\code{row_index} and \code{column_index}, \code{limits}, and
-\code{clipped_count}. The returned scores are not clipped.
+A list with the following elements (returned invisibly):
+\item{row_scores,column_scores}{Matrices containing the contribution scores
+for all rows and columns, respectively, with one column per latent component.}
+\item{row_index,column_index}{Vectors containing the indices of the rows
+and columns displayed, respectively.}
+\item{limits}{Vector containing the upper limits of the color scales used.}
+\item{clipped_count}{Vector containing the numbers of displayed row and
+column contribution scores above the corresponding color scale limits.}
 }
 \description{
-Show which rows and columns contribute to each latent component of a fitted
-target matrix, using squared singular-vector entries. Higher scores are darker red.
-}
-\details{
-Darker red indicates a larger contribution to a component.
-Columns are shown on the left and rows on the right, with separate color
-scales. Scores are squared singular-vector entries from the estimated matrix;
-they sum to one over all variables on each side for each component.
-
-Scores describe contributions, not effect sizes or correlations. Selecting
-variables changes only the display, without rescaling scores. Components are
-not matched across populations, and components with tied singular values are
-not unique.
+This function constructs heatmaps of the contribution scores for the
+rows and columns of an estimated target population knowledge graph.
 }
 \examples{
-fit <- dlearner(dat_multisource$Y_source, dat_multisource$Y_target, r = 3)
-plot_contributions(fit,max_display=50)
+res <- dlearner(Y_source = dat_multisource$Y_source,
+                Y_target = dat_multisource$Y_target, r = 3)
+plot_contributions(res, max_display = 50)
+
+}
+\seealso{
+\code{\link{plot_source_spaces}}, \code{\link{learner}},
+\code{\link{dlearner}}
 }

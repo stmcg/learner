@@ -49,44 +49,68 @@ draw_matrix_panel <- function(values, x_index, y_index, limits, colors, title, x
   draw_color_key(nx+0.5+nx*0.05,nx+0.5+nx*0.075,0.5,ny+0.5,limits,colors)
 }
 
-#' Compare target and source latent spaces
+#' Plot projection matrices for the latent spaces
 #'
-#' Compare patterns in the target and source latent spaces. Similar patterns
-#' suggest that the populations share similar spaces at the chosen rank.
+#' This function constructs heatmaps of the projection matrices for the
+#' estimated latent row and column spaces in the source and target populations.
 #'
-#' @param Y_target Complete target matrix, or a completed estimate. Missing
-#' values are not allowed.
-#' @param Y_source Source matrix, or a list of source matrices, with the same
-#' rows and columns as the target.
-#' @param r Rank used for every matrix.
-#' @param row_index,column_index Optional indices of the rows and columns to
-#' display. The singular vectors are always computed from the full matrices.
-#' @param max_display Maximum number of rows, and of columns, to display when
-#' no indices are given (default 200). Evenly spaced indices are used.
-#' @param limits Optional pair of positive color limits (row side, then column
-#' side). Each scale is symmetric around zero and shared across populations.
-#' Values beyond a limit get the extreme color, and their number is returned as
-#' \code{clipped_count}.
-#' @param row_label,column_label Axis labels. The defaults are generic, so use
-#' labels that describe your rows and columns.
-#' @param target_name Label for the target panel.
-#' @return Invisibly, a list with the displayed projection matrices
-#' (\code{row_projectors} and \code{column_projectors}, named by population), the
-#' displayed \code{row_index} and \code{column_index}, \code{limits}, and
-#' \code{clipped_count}.
-#' @details Each heatmap shows a projection matrix computed from the leading
-#' singular vectors. Column-side patterns appear above row-side patterns.
-#' Red indicates negative values and blue positive values; populations share
-#' a color scale within each side so their patterns can be compared.
+#' @param Y_target Matrix containing the target population data (or an
+#' estimate of the target population knowledge graph). Missing values are
+#' not allowed.
+#' @param Y_source Matrix or list of matrices containing the source population
+#' data, as in \code{\link{learner}}. The rows and columns of the matrices
+#' must correspond to those of \code{Y_target}. Missing values are not allowed.
+#' @param r Integer specifying the rank used in the truncated singular
+#' value decompositions (SVDs). If set to \code{NULL}, the rank is estimated
+#' from \code{Y_target} using ScreeNOT.
+#' @param row_index,column_index Vectors of integers specifying the indices
+#' of the rows and columns to display, respectively. The default is
+#' \code{NULL}.
+#' @param max_display Integer specifying the maximum number of rows and
+#' columns to display if their indices are not specified. The default is
+#' \code{200}. Indices are selected at approximately equally spaced intervals.
+#' @param limits Vector of two positive numerics specifying the upper
+#' limits of the color scales for the projection matrices corresponding to
+#' the rows and columns of the input matrices, respectively. By default,
+#' these limits are determined by the maximum absolute values of the displayed
+#' entries in the respective projection matrices across populations.
+#' @param row_label,column_label Character strings specifying the axis labels
+#' for the rows and columns of the input matrices, respectively.
+#' @param target_name Character string specifying the label for the target
+#' population. The default is \code{"Target population"}.
 #'
-#' Rows and columns must already be aligned across populations. Selecting
-#' indices changes only what is displayed; spaces are estimated from the full
-#' matrices. These plots show each population separately, without source weights.
-#' Similar colors are a visual comparison, not a statistical test of shared spaces.
+#' @details
+#' Let \eqn{\hat U_k\hat\Lambda_k\hat V_k^\top} denote the rank-\eqn{r}
+#' truncated SVD of the input matrix in population \eqn{k}. This function
+#' constructs heatmaps of \eqn{\hat U_k\hat U_k^\top} and
+#' \eqn{\hat V_k\hat V_k^\top} (the projection matrices for the column
+#' and row spaces, respectively) for each population. The SVDs are computed
+#' from the full input matrices even if only a subset of rows or columns
+#' is selected for plotting.
+#'
+#' A common color scale is used across populations for each type of projection
+#' matrix. The color scales are symmetric about 0, where negative and
+#' positive values are represented by shades of red and blue, respectively.
+#' Values outside the color scale limits are represented by the extreme colors.
+#'
+#' @return A list with the following elements (returned invisibly):
+#' \item{row_projectors,column_projectors}{Lists containing the submatrices
+#' of \eqn{\hat U_k\hat U_k^\top} and \eqn{\hat V_k\hat V_k^\top}
+#' displayed for each population, respectively.}
+#' \item{row_index,column_index}{Vectors containing the indices of the
+#' rows and columns displayed, respectively.}
+#' \item{limits}{Vector containing the upper limits of the color scales used.}
+#' \item{clipped_count}{List containing the numbers of displayed entries
+#' outside the color scale limits for each type of projection matrix and
+#' each population.}
+#'
+#' @seealso \code{\link{plot_contributions}}, \code{\link{learner}}
 #'
 #' @examples
-#' plot_source_spaces(dat_multisource$Y_target, dat_multisource$Y_source,
+#' plot_source_spaces(Y_target = dat_asymmetric$Y_target,
+#'                    Y_source = dat_asymmetric$Y_source,
 #'                    r = 3, max_display = 20)
+#'
 #' @export
 plot_source_spaces <- function(Y_target, Y_source, r, row_index=NULL, column_index=NULL,
                                max_display=200L, limits=NULL, row_label='Row index',
@@ -125,38 +149,57 @@ plot_source_spaces <- function(Y_target, Y_source, r, row_index=NULL, column_ind
                  limits=cap,clipped_count=counts))
 }
 
-#' Plot variable contributions to latent components
+#' Plot contribution scores for the latent components
 #'
-#' Show which rows and columns contribute to each latent component of a fitted
-#' target matrix, using squared singular-vector entries. Higher scores are darker red.
+#' This function constructs heatmaps of the contribution scores for the
+#' rows and columns of an estimated target population knowledge graph.
 #'
-#' @param x A complete estimated matrix, or a \code{learner()} or
-#' \code{dlearner()} result. The singular vectors are not rotated.
-#' @param r Number of components. Required for a matrix; for a fitting result
-#' the default is its rank.
+#' @param x Matrix containing an estimate of the target population knowledge
+#' graph or an object returned by \code{\link{learner}} or
+#' \code{\link{dlearner}}. Missing values are not allowed in the matrix.
+#' @param r Integer specifying the number of latent components to consider.
+#' By default, the rank used to obtain the estimate is used when \code{x}
+#' is an object returned by \code{\link{learner}} or \code{\link{dlearner}}.
+#' This argument must be specified if \code{x} is a matrix.
 #' @inheritParams plot_source_spaces
-#' @param limits Optional pair of positive upper limits for the color scales
-#' (row side, then column side). Each scale runs from 0 (white) to its limit
-#' (dark red). Larger values get the darkest color, and their number is returned
-#' as \code{clipped_count}.
-#' @param main Plot title.
-#' @return Invisibly, a list with the full \code{row_scores} and
-#' \code{column_scores} (variables in rows, components in columns), the displayed
-#' \code{row_index} and \code{column_index}, \code{limits}, and
-#' \code{clipped_count}. The returned scores are not clipped.
-#' @details Darker red indicates a larger contribution to a component.
-#' Columns are shown on the left and rows on the right, with separate color
-#' scales. Scores are squared singular-vector entries from the estimated matrix;
-#' they sum to one over all variables on each side for each component.
+#' @param limits Vector of two positive numerics specifying the upper limits
+#' of the color scales for the row and column contribution scores, respectively.
+#' By default, these limits are determined by the maximum displayed scores
+#' for the rows and columns, respectively.
+#' @param main Character string specifying the title of the plot.
+#' The default is \code{"Estimated target contributions"}.
 #'
-#' Scores describe contributions, not effect sizes or correlations. Selecting
-#' variables changes only the display, without rescaling scores. Components are
-#' not matched across populations, and components with tied singular values are
-#' not unique.
+#' Let \eqn{\hat U\hat\Lambda\hat V^\top} denote the rank-\eqn{r}
+#' truncated SVD of the estimated target population knowledge graph.
+#' The contribution scores for the rows and columns of the matrix are
+#' the squared entries of \eqn{\hat U} and \eqn{\hat V}, respectively.
+#' For each latent component, the contribution scores sum to 1 over all
+#' rows and, separately, over all columns. The scores are computed from
+#' the full matrix even if only a subset of rows or columns is selected
+#' for plotting. When singular values are tied, the contribution scores
+#' for the corresponding latent components may not be uniquely defined.
+#'
+#' Separate color scales are used for the row and column contribution
+#' scores, where larger scores are represented by darker shades of red.
+#' Scores exceeding the upper limits are represented by the darkest shade.
+#'
+#' @return A list with the following elements (returned invisibly):
+#' \item{row_scores,column_scores}{Matrices containing the contribution scores
+#' for all rows and columns, respectively, with one column per latent component.}
+#' \item{row_index,column_index}{Vectors containing the indices of the rows
+#' and columns displayed, respectively.}
+#' \item{limits}{Vector containing the upper limits of the color scales used.}
+#' \item{clipped_count}{Vector containing the numbers of displayed row and
+#' column contribution scores above the corresponding color scale limits.}
+#'
+#' @seealso \code{\link{plot_source_spaces}}, \code{\link{learner}},
+#' \code{\link{dlearner}}
 #'
 #' @examples
-#' fit <- dlearner(dat_multisource$Y_source, dat_multisource$Y_target, r = 3)
-#' plot_contributions(fit,max_display=50)
+#' res <- dlearner(Y_source = dat_multisource$Y_source,
+#'                 Y_target = dat_multisource$Y_target, r = 3)
+#' plot_contributions(res, max_display = 50)
+#'
 #' @export
 plot_contributions <- function(x, r=NULL, row_index=NULL, column_index=NULL,
                                max_display=200L, limits=NULL, row_label='Row index',

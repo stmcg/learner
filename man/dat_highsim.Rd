@@ -21,7 +21,7 @@ This data set contains simulated data in the source and target populations where
 }
 \details{
 In this data set, there is a high degree of similarity in the latent spaces between the source and target populations. Specifically, the true source population matrix was obtained by reversing the order of the singular values of the true target population matrix.
-The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true source population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
+The observed target population matrix was obtained by adding independent and identically distributed noise to the entries of the true target population matrix. The noise was generated from a normal distribution with mean 0 and standard deviation of 1. The observed source population matrix was generated analogously, where the noise had a standard deviation of 0.5.
 }
 \seealso{
 \code{\link{dat_modsim}}

@@ -2,47 +2,48 @@
 % Please edit documentation in R/plotting.R
 \name{plot_objective}
 \alias{plot_objective}
-\title{Plot the objective function values of a LEARNER fit}
+\title{Plot the objective function values}
 \usage{
 plot_objective(x, iterations = "all", main = NULL)
 }
 \arguments{
-\item{x}{A result returned by \code{learner}.}
+\item{x}{Object returned by \code{\link{learner}}.}
 
-\item{iterations}{Which iterations to show: \code{"all"} (the default),
-\code{"near_optimum"} for up to 41 iterations around the smallest recorded
-value, or a vector of iteration numbers such as \code{1:1000}. Use iteration
-numbers if you want a different width around the minimum.}
+\item{iterations}{Character string or vector of integers specifying the
+iterations to plot. The options \code{"all"} (the default) and
+\code{"near_optimum"} correspond to plotting all iterations and up to 41
+iterations in the vicinity of the smallest recorded objective function
+value, respectively. Alternatively, one can specify the iteration numbers.}
 
-\item{main}{Title of the plot. The default is \code{"Objective function"},
-with \code{"(near optimum)"} added for the near-optimum view.}
+\item{main}{Character string specifying the title of the plot.
+By default, the title is \code{"Objective function"} (or
+\code{"Objective function (near optimum)"} when
+\code{iterations = "near_optimum"}).}
 }
 \value{
-Invisibly, a data frame of the plotted iterations and objective
-values.
+A data frame containing the iteration numbers (\code{iteration})
+and the corresponding values of the objective function (\code{objective}).
+The data frame is returned invisibly.
 }
 \description{
-Plots the values of the objective function at each iteration of the
-numerical optimization algorithm in \code{learner}.
+This function plots the values of the objective function at each iteration
+of the numerical optimization algorithm in \code{\link{learner}}.
 }
 \details{
-The line shows the recorded objective values, and each iteration is
-also marked with a dot when 100 or fewer iterations are shown. The red point
-marks the smallest recorded value when it is in the displayed range.
-Initialization is not included in this history. A curve that zigzags between
-two levels means that the objective alternates from one iteration to the next
-instead of settling; a flat-looking curve alone does not establish
-convergence.
-
-The plot is drawn with the current graphics margins, so very small margins
-can cut off the title and axis labels.
+The red point denotes the iteration with the smallest recorded value of
+the objective function, if included in the plot. The value of the objective
+function at the initial point is not included.
 }
 \examples{
-fit <- learner(dat_highsim$Y_source, dat_highsim$Y_target,
-               r = 3, lambda_1 = 1, lambda_2 = 1, step_size = 0.003,
-               control = list(max_iter = 1000))
-plot_objective(fit)
-plot_objective(fit, iterations = "near_optimum")
-plot_objective(fit, iterations = 1:100)
+res <- learner(Y_source = dat_highsim$Y_source,
+               Y_target = dat_highsim$Y_target,
+               r = 3, lambda_1 = 1, lambda_2 = 1,
+               step_size = 0.003, control = list(max_iter = 1000))
+plot_objective(res)
+plot_objective(res, iterations = "near_optimum")
+plot_objective(res, iterations = 1:100)
 
+}
+\seealso{
+\code{\link{learner}}
 }

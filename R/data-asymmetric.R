@@ -1,49 +1,49 @@
-#' Simulated data set: One shared latent space
+#' Simulated data set: Same column spaces but different row spaces
 #'
-#' One source and one target with the same true U-space but different true
-#' V-spaces. This example illustrates how to fit LEARNER
-#' with separate penalties on the two spaces.
+#' This data set contains simulated data in the source and target
+#' populations where the underlying column spaces are the same but
+#' the underlying row spaces differ between these populations.
 #'
 #' @docType data
-#' @format A list of four aligned matrices, each with 100 rows and 50 columns:
-#' \describe{
-#'   \item{Y_source}{Observed source data.}
-#'   \item{Y_target}{Observed target data.}
-#'   \item{Theta_source}{True rank-3 source signal.}
-#'   \item{Theta_target}{True rank-3 target signal.}
-#' }
-#' @details The target signal is the rank-3 truncated SVD of a standard normal
-#' matrix. The source keeps its U-space, reverses its three singular values,
-#' and perturbs its V basis with independent uniform entries between
-#' \eqn{-1/(2\sqrt{50})} and \eqn{1/(2\sqrt{50})}, followed by QR orthonormalization.
-#' This adapts the U-shared, V-perturbed "low similarity" scenario in Section
-#' 2.4.1 of the Supporting Information of McGrath et al. (2026) to a small
-#' example (the paper uses 500 by 500 matrices of rank 4). It is not a
-#' replication of that study. The Supporting Information calls this setting
-#' "same column spaces but different row spaces": the span of U is the column
-#' space of the signal matrix, and the span of V is its row space.
 #'
-#' Independent mean-zero normal noise is added to each signal, with variance
-#' 0.10 for the target and 0.01 for the source. The exact shared-space statement
-#' applies to the true signals; noise also affects estimated spaces.
-#' True signals are supplied to illustrate estimation error, not for fitting
-#' or penalty selection. Generation code is in \file{data-raw/gen-asymmetric.R}
-#' in the source repository.
+#' @format A list containing the observed and true matrices in the source
+#' and target populations. The list contains the following components:
+#' \describe{
+#'   \item{\code{Y_source}}{A matrix of size \eqn{100 \times 50}
+#'   representing the observed source population matrix.}
+#'   \item{\code{Y_target}}{A matrix of size \eqn{100 \times 50}
+#'   representing the observed target population matrix.}
+#'   \item{\code{Theta_source}}{A matrix of size \eqn{100 \times 50}
+#'   (rank 3) representing the true source population matrix.}
+#'   \item{\code{Theta_target}}{A matrix of size \eqn{100 \times 50}
+#'   (rank 3) representing the true target population matrix.}
+#' }
+#' @details
+#' In this data set, the underlying column spaces are the same but the
+#' underlying row spaces differ between the source and target populations.
+#' Specifically, the true source population matrix was obtained by (i)
+#' reversing the order of the nonzero singular values of the true target
+#' population matrix and (ii) adding perturbations to the right singular
+#' vectors of the true target population matrix and orthonormalizing
+#' the resulting vectors.
+#'
+#' The observed population matrices were obtained by adding independent
+#' and identically distributed noise to the entries of the respective
+#' true population matrices. Within each population, the noise was
+#' generated from a normal distribution with mean 0. The variances of
+#' the noise were 0.10 and 0.01 in the target and source populations,
+#' respectively.
+#'
+#' The data-generating mechanism is based on the setting described in
+#' Section 2.4.1 of the Supporting Information of McGrath et al. (2026).
 #'
 #' @references
-#' McGrath, S., Zhu, C., O'Dea, R., Guo, M. and Duan, R. (2026). \emph{LEARNER: A transfer learning method for low-rank matrix estimation}. Statistics in Medicine, 45(15-17), e70669. \doi{10.1002/sim.70669}.
+#' McGrath, S., Zhu, C., O'Dea, R., Guo, M. and Duan, R. (2026).
+#' LEARNER: A transfer learning method for low-rank matrix estimation.
+#' Statistics in Medicine, 45, e70669. doi:10.1002/sim.70669.
 #'
-#' @examples
-#' data(dat_asymmetric)
-#' d <- dat_asymmetric
-#' # Demonstration penalties; use cv.learner() to select them from data.
-#' fit <- learner(d$Y_source, d$Y_target, r = 3, lambda_1_row = 100,
-#'                lambda_1_col = 10, lambda_2 = 0.1, step_size = 0.003,
-#'                control = list(max_iter = 2000))
-#' dim(fit$learner_estimate)
-#' fit$convergence_criterion
-#' # See vignette("advanced-learner") for cross-validation and diagnostics.
-#' @seealso \code{\link{dat_highsim}}, \code{\link{dat_multisource}},
-#'   \code{\link{learner}}, \code{\link{cv.learner}}
+#' @seealso \code{\link{dat_highsim}}, \code{\link{dat_modsim}},
+#'   \code{\link{dat_multisource}}
+#'
 #' @keywords datasets
 "dat_asymmetric"
