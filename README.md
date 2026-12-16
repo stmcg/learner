@@ -147,11 +147,12 @@ res_dlearner$dlearner_estimate[1:5, 1:5]
 
 ## Advanced examples
 
-A [separate vignette](docs/advanced-learner.md) provides an overview of
-the LEARNER and D-LEARNER methods and illustrates two extensions of
-these methods: the use of data from multiple source populations and the
-use of separate penalty parameters for the two latent spaces. The
-vignette can be accessed via:
+A [separate
+vignette](https://github.com/stmcg/learner/blob/main/docs/advanced-learner.md)
+provides an overview of the LEARNER and D-LEARNER methods and
+illustrates two extensions of these methods: the use of data from
+multiple source populations and the use of separate penalty parameters
+for the two latent spaces. The vignette can be accessed via:
 
 ``` r
 vignette("advanced-learner", package = "learner")
